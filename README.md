@@ -56,7 +56,7 @@ La progresión estable actual es:
 | ---: | --- | --- |
 | [00](lessons/00-project-overview/README.md) | Historial hasta `v1.1` | Visión global y método |
 | [01](lessons/01-initial-platformio-project/README.md) | `e509f93` | Proyecto inicial con PlatformIO |
-| 02 | `v0.1-minimal-functional` | Producto mínimo |
+| [02](lessons/02-minimal-functional/README.md) | `v0.1-minimal-functional` | Producto mínimo |
 | 03 | `v0.2-structured-bogde` | Arquitectura modular |
 | 04 | `v0.3-persistent-calibration` | Calibración persistente |
 | 05 | `v0.4-very-low-warning` | Aviso crítico y tiempo |
@@ -105,6 +105,7 @@ La carpeta `reference/` reunirá explicaciones reutilizables sobre:
 ```text
 Lección 00 desarrollada.
 Lección 01 desarrollada.
-Siguiente referencia: 24c0544.
-Siguiente lección: 02-minimal-functional.
+Lección 02 desarrollada.
+Siguiente referencia: d237143.
+Siguiente lección: 03-modular-architecture.
 ```

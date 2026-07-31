@@ -50,21 +50,22 @@ en [`00-project-overview/README.md`](00-project-overview/README.md).
 | ---: | --- | --- |
 | [00 — Visión global](00-project-overview/README.md) | Historial hasta `v1.1` | Desarrollada |
 | [01 — Proyecto inicial con PlatformIO](01-initial-platformio-project/README.md) | `e509f93` | Desarrollada |
+| [02 — Producto mínimo](02-minimal-functional/README.md) | `v0.1-minimal-functional` | Desarrollada |
 
 La siguiente etapa será:
 
 ```text
-02-minimal-functional
+03-modular-architecture
 ```
 
 Comenzará en:
 
 ```text
-24c0544 — Add bogde HX711 dependency
+d237143 — Update project seed after v0.1 milestone
 ```
 
 y terminará en:
 
 ```text
-v0.1-minimal-functional
+v0.2-structured-bogde
 ```

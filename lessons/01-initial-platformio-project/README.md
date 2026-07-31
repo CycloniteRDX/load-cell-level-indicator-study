@@ -3377,7 +3377,8 @@ El siguiente commit de producción es:
 Ese commit no utiliza todavía el HX711. Primero declara una dependencia en
 `platformio.ini`.
 
-La Lección 02 seguirá el camino completo hasta:
+La [Lección 02](../02-minimal-functional/README.md) sigue el camino completo
+hasta:
 
 ```text
 v0.1-minimal-functional
