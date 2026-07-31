@@ -57,21 +57,22 @@ en [`00-project-overview/README.md`](00-project-overview/README.md).
 | [05 — Aviso crítico y tiempo no bloqueante](05-very-low-warning/README.md) | `v0.4-very-low-warning` | Desarrollada |
 | [06 — Driver HX711 propio](06-custom-hx711-driver/README.md) | `v0.5-custom-hx711-driver` | Desarrollada |
 | [07 — Hardware Abstraction Layer](07-hardware-abstraction/README.md) | `v0.6-project-hal` | Desarrollada |
+| [08 — Pruebas unitarias nativas](08-native-unit-tests/README.md) | `v0.7-native-unit-tests` | Desarrollada |
 
 La siguiente etapa será:
 
 ```text
-08-native-unit-tests
+09-avr-gpio
 ```
 
 Comenzará en:
 
 ```text
-7dcaf4e — docs: define native unit test strategy
+1c07787 — docs: define AVR GPIO backend strategy
 ```
 
 y terminará en:
 
 ```text
-v0.7-native-unit-tests
+v0.8-avr-gpio-backend
 ```

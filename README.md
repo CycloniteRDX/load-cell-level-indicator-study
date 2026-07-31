@@ -67,7 +67,7 @@ La progresión estable actual es:
 | [05](lessons/05-very-low-warning/README.md) | `v0.4-very-low-warning` | Aviso crítico y tiempo no bloqueante |
 | [06](lessons/06-custom-hx711-driver/README.md) | `v0.5-custom-hx711-driver` | Driver HX711 propio |
 | [07](lessons/07-hardware-abstraction/README.md) | `v0.6-project-hal` | Hardware Abstraction Layer |
-| 08 | `v0.7-native-unit-tests` | Pruebas nativas |
+| [08](lessons/08-native-unit-tests/README.md) | `v0.7-native-unit-tests` | Pruebas nativas |
 | 09 | `v0.8-avr-gpio-backend` | GPIO AVR directo |
 | 10 | `v0.9-avr-timebase` | Base de tiempo AVR |
 | 11 | `v0.10-native-scale-tests` | Pruebas del módulo `scale` |
@@ -116,6 +116,7 @@ Lección 04 desarrollada.
 Lección 05 desarrollada.
 Lección 06 desarrollada.
 Lección 07 desarrollada.
-Siguiente referencia: 7dcaf4e.
-Siguiente lección: 08-native-unit-tests.
+Lección 08 desarrollada.
+Siguiente referencia: 1c07787.
+Siguiente lección: 09-avr-gpio.
 ```
