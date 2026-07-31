@@ -1,0 +1,91 @@
+/*
+ * COPIA DIDÁCTICA DE v0.8-avr-gpio-backend (sin cambios desde v0.7)
+ *
+ * Sustituye dos dependencias de level_indicator.cpp: el reloj de la HAL y el
+ * módulo que conduce los LED físicos. Las llamadas se traducen en variables
+ * observables, sin backend Arduino ni esperas reales.
+ */
+
+#include "fake_level_indicator_support.h"
+
+#include "hal_time.h"
+#include "indicator_leds.h"
+
+static uint32_t current_time_ms = 0U;
+
+static bool low_led_on = false;
+static bool medium_led_on = false;
+static bool high_led_on = false;
+
+void fake_level_indicator_support_reset(void)
+{
+    current_time_ms = 0U;
+
+    low_led_on = false;
+    medium_led_on = false;
+    high_led_on = false;
+}
+
+void fake_level_indicator_set_time_ms(
+    uint32_t time_ms
+)
+{
+    current_time_ms = time_ms;
+}
+
+void fake_level_indicator_advance_time_ms(
+    uint32_t elapsed_ms
+)
+{
+    /* El desbordamiento sin signo reproduce el contador de 32 bits. */
+    current_time_ms += elapsed_ms;
+}
+
+bool fake_level_indicator_low_led_is_on(void)
+{
+    return low_led_on;
+}
+
+bool fake_level_indicator_medium_led_is_on(void)
+{
+    return medium_led_on;
+}
+
+bool fake_level_indicator_high_led_is_on(void)
+{
+    return high_led_on;
+}
+
+uint32_t hal_time_millis(void)
+{
+    return current_time_ms;
+}
+
+void hal_time_delay_us(
+    uint16_t microseconds
+)
+{
+    (void)microseconds;
+}
+
+void indicator_leds_init(void)
+{
+    indicator_leds_off();
+}
+
+void indicator_leds_set(
+    bool requested_low_led_on,
+    bool requested_medium_led_on,
+    bool requested_high_led_on
+)
+{
+    /* Este es el punto de observación de la salida lógica del módulo probado. */
+    low_led_on = requested_low_led_on;
+    medium_led_on = requested_medium_led_on;
+    high_led_on = requested_high_led_on;
+}
+
+void indicator_leds_off(void)
+{
+    indicator_leds_set(false, false, false);
+}

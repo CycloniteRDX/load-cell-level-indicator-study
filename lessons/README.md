@@ -58,21 +58,22 @@ en [`00-project-overview/README.md`](00-project-overview/README.md).
 | [06 — Driver HX711 propio](06-custom-hx711-driver/README.md) | `v0.5-custom-hx711-driver` | Desarrollada |
 | [07 — Hardware Abstraction Layer](07-hardware-abstraction/README.md) | `v0.6-project-hal` | Desarrollada |
 | [08 — Pruebas unitarias nativas](08-native-unit-tests/README.md) | `v0.7-native-unit-tests` | Desarrollada |
+| [09 — GPIO AVR directo](09-avr-gpio/README.md) | `v0.8-avr-gpio-backend` | Desarrollada |
 
 La siguiente etapa será:
 
 ```text
-09-avr-gpio
+10-avr-timebase
 ```
 
 Comenzará en:
 
 ```text
-1c07787 — docs: define AVR GPIO backend strategy
+6dfefc6 — docs: define AVR timebase strategy
 ```
 
 y terminará en:
 
 ```text
-v0.8-avr-gpio-backend
+v0.9-avr-timebase
 ```
