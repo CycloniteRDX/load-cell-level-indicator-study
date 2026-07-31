@@ -55,21 +55,22 @@ en [`00-project-overview/README.md`](00-project-overview/README.md).
 | [03 — Arquitectura modular](03-modular-architecture/README.md) | `v0.2-structured-bogde` | Desarrollada |
 | [04 — Calibración persistente](04-persistent-calibration/README.md) | `v0.3-persistent-calibration` | Desarrollada |
 | [05 — Aviso crítico y tiempo no bloqueante](05-very-low-warning/README.md) | `v0.4-very-low-warning` | Desarrollada |
+| [06 — Driver HX711 propio](06-custom-hx711-driver/README.md) | `v0.5-custom-hx711-driver` | Desarrollada |
 
 La siguiente etapa será:
 
 ```text
-06-custom-hx711-driver
+07-hardware-abstraction
 ```
 
 Comenzará en:
 
 ```text
-63ffd9b — docs: define custom HX711 driver design
+7f837ba — docs: define project HAL architecture
 ```
 
 y terminará en:
 
 ```text
-v0.5-custom-hx711-driver
+v0.6-project-hal
 ```
