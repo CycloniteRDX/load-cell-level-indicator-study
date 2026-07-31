@@ -54,8 +54,8 @@ La progresión estable actual es:
 
 | Lección | Referencia principal | Tema |
 | ---: | --- | --- |
-| 00 | Historial hasta `v1.1` | Visión global y método |
-| 01 | `e509f93` | Proyecto inicial con PlatformIO |
+| [00](lessons/00-project-overview/README.md) | Historial hasta `v1.1` | Visión global y método |
+| [01](lessons/01-initial-platformio-project/README.md) | `e509f93` | Proyecto inicial con PlatformIO |
 | 02 | `v0.1-minimal-functional` | Producto mínimo |
 | 03 | `v0.2-structured-bogde` | Arquitectura modular |
 | 04 | `v0.3-persistent-calibration` | Calibración persistente |
@@ -104,6 +104,7 @@ La carpeta `reference/` reunirá explicaciones reutilizables sobre:
 
 ```text
 Lección 00 desarrollada.
-Siguiente referencia: e509f93.
-Siguiente lección: 01-initial-platformio-project.
+Lección 01 desarrollada.
+Siguiente referencia: 24c0544.
+Siguiente lección: 02-minimal-functional.
 ```

@@ -43,3 +43,28 @@ correspondencia artificial de una carpeta por cada commit.
 
 La secuencia detallada, las referencias exactas y el criterio de terminado están
 en [`00-project-overview/README.md`](00-project-overview/README.md).
+
+## Lecciones disponibles
+
+| Lección | Referencia | Estado |
+| ---: | --- | --- |
+| [00 — Visión global](00-project-overview/README.md) | Historial hasta `v1.1` | Desarrollada |
+| [01 — Proyecto inicial con PlatformIO](01-initial-platformio-project/README.md) | `e509f93` | Desarrollada |
+
+La siguiente etapa será:
+
+```text
+02-minimal-functional
+```
+
+Comenzará en:
+
+```text
+24c0544 — Add bogde HX711 dependency
+```
+
+y terminará en:
+
+```text
+v0.1-minimal-functional
+```

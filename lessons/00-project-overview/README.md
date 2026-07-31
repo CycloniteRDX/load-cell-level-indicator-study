@@ -4537,7 +4537,7 @@ Una buena planificación debe poder adaptarse cuando el prototipo revela necesid
 Aunque existan muchos commits y tags, la evolución puede dividirse en cuatro fases principales.
 
 | Fase | Versiones aproximadas | Pregunta principal |
-|---|---:|---|
+| --- | ---: | --- |
 | Producto funcional | `v0.1–v0.4` | ¿Qué debe hacer el sistema? |
 | Control de las dependencias | `v0.5–v0.6` | ¿Quién controla el HX711 y el hardware? |
 | Verificación y bare-metal | `v0.7–v1.0` | ¿Podemos probarlo y ejecutarlo sin Arduino? |
@@ -4546,7 +4546,7 @@ Aunque existan muchos commits y tags, la evolución puede dividirse en cuatro fa
 También puede verse como una reducción progresiva de riesgos:
 
 | Riesgo | Respuesta |
-|---|---|
+| --- | --- |
 | La idea física puede no funcionar | `v0.1-minimal-functional` |
 | El código puede volverse inmanejable | `v0.2-structured-bogde` |
 | La calibración se pierde o requiere recompilar | `v0.3-persistent-calibration` |
@@ -6364,7 +6364,7 @@ Referencia:
 e509f93 — Create initial PlatformIO project for Arduino Nano
 ```
 
-Será la siguiente lección.
+Es la primera lección posterior a esta visión global.
 
 Estudiaremos desde cero:
 
@@ -6848,25 +6848,25 @@ El ritmo correcto no se mide por número de commits por día. Se mide por la cap
 - Diagnosticar un error.
 - Relacionarlo con el hardware.
 
-### 9.12 Siguiente acción concreta
+### 9.12 Paso que sigue a esta lección
 
-Cuando esta lección quede revisada:
+La secuencia prevista al cerrar la Lección 00 es:
 
 1. Guardar sus cambios en la rama `lesson/00-project-overview`.
 2. Revisar el renderizado en GitHub.
 3. Integrarla en `main` cuando esté conforme.
 4. Crear la rama:
 
-```text
-lesson/01-initial-platformio-project
-```
+   ```text
+   lesson/01-initial-platformio-project
+   ```
 
 5. Crear `lessons/01-initial-platformio-project/README.md`.
 6. Tomar como referencia `e509f93`.
 7. Compilar y ejecutar el programa original antes de comentarlo.
 8. Construir la explicación siguiendo la plantilla del apartado 7.
 
-La primera pregunta de la Lección 01 será:
+La pregunta principal de la Lección 01 es:
 
 ```text
 ¿cómo pasa un archivo main.cpp
@@ -6893,7 +6893,7 @@ Esto evita documentar como realizado algo que todavía es una intención.
 
 Deberíamos poder:
 
-1. Identificar la Lección 01 como el siguiente paso inmediato.
+1. Identificar la Lección 01 como el paso inmediatamente posterior.
 2. Explicar por qué empieza en `e509f93`.
 3. Enumerar el camino de commits hasta `v0.1`.
 4. Distinguir las fases de producto, arquitectura, dependencias, pruebas, AVR e integración.
@@ -7245,7 +7245,8 @@ v1.1  → A
 
 ### 10.8 Criterio para continuar
 
-Podemos comenzar la Lección 01 si somos capaces de explicar, sin memorizar frases:
+El criterio para comenzar la Lección 01 consiste en poder explicar, sin
+memorizar frases:
 
 - Qué problema resuelve el producto.
 - Qué hace cada bloque físico.
@@ -7257,10 +7258,13 @@ Podemos comenzar la Lección 01 si somos capaces de explicar, sin memorizar fras
 
 No es necesario saber programar ya el driver, la HAL o la USART. Esas capacidades se construirán en su etapa.
 
-La pregunta que abre la siguiente lección es:
+La pregunta que abre la Lección 01 es:
 
 ```text
 ¿cómo se convierte el pequeño programa del commit e509f93
 en instrucciones que ejecuta el ATmega328P
 y en un LED que parpadea físicamente?
 ```
+
+La lección desarrollada está disponible en
+[`../01-initial-platformio-project/README.md`](../01-initial-platformio-project/README.md).
