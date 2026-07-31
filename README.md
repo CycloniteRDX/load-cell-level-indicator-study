@@ -64,7 +64,7 @@ La progresión estable actual es:
 | [02](lessons/02-minimal-functional/README.md) | `v0.1-minimal-functional` | Producto mínimo |
 | [03](lessons/03-modular-architecture/README.md) | `v0.2-structured-bogde` | Arquitectura modular |
 | [04](lessons/04-persistent-calibration/README.md) | `v0.3-persistent-calibration` | Calibración persistente |
-| 05 | `v0.4-very-low-warning` | Aviso crítico y tiempo |
+| [05](lessons/05-very-low-warning/README.md) | `v0.4-very-low-warning` | Aviso crítico y tiempo no bloqueante |
 | 06 | `v0.5-custom-hx711-driver` | Driver HX711 propio |
 | 07 | `v0.6-project-hal` | Hardware Abstraction Layer |
 | 08 | `v0.7-native-unit-tests` | Pruebas nativas |
@@ -113,6 +113,7 @@ Lección 01 desarrollada.
 Lección 02 desarrollada.
 Lección 03 desarrollada.
 Lección 04 desarrollada.
-Siguiente referencia: 50e3c54.
-Siguiente lección: 05-very-low-warning.
+Lección 05 desarrollada.
+Siguiente referencia: 63ffd9b.
+Siguiente lección: 06-custom-hx711-driver.
 ```

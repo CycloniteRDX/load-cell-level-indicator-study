@@ -54,21 +54,22 @@ en [`00-project-overview/README.md`](00-project-overview/README.md).
 | [02 — Producto mínimo](02-minimal-functional/README.md) | `v0.1-minimal-functional` | Desarrollada |
 | [03 — Arquitectura modular](03-modular-architecture/README.md) | `v0.2-structured-bogde` | Desarrollada |
 | [04 — Calibración persistente](04-persistent-calibration/README.md) | `v0.3-persistent-calibration` | Desarrollada |
+| [05 — Aviso crítico y tiempo no bloqueante](05-very-low-warning/README.md) | `v0.4-very-low-warning` | Desarrollada |
 
 La siguiente etapa será:
 
 ```text
-05-very-low-warning
+06-custom-hx711-driver
 ```
 
 Comenzará en:
 
 ```text
-50e3c54 — Add very-low level state
+63ffd9b — docs: define custom HX711 driver design
 ```
 
 y terminará en:
 
 ```text
-v0.4-very-low-warning
+v0.5-custom-hx711-driver
 ```
