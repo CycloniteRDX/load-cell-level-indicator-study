@@ -6,9 +6,12 @@ Repositorio educativo asociado al proyecto de firmware:
 load-cell-level-indicator
 ```
 
-El repositorio principal contiene el firmware funcional y su documentación técnica en inglés.
+El repositorio principal contiene el firmware funcional y su documentación
+técnica en inglés.
 
-Este repositorio contiene explicaciones pedagógicas en castellano para estudiar cómo evolucionó el proyecto desde un prototipo Arduino hasta un firmware bare-metal para el ATmega328P.
+Este repositorio contiene explicaciones pedagógicas en castellano para estudiar
+cómo evolucionó el proyecto desde un prototipo Arduino hasta un firmware
+bare-metal para el ATmega328P.
 
 ## Objetivos
 
@@ -27,7 +30,8 @@ El firmware original está en:
 https://github.com/CycloniteRDX/load-cell-level-indicator
 ```
 
-Este repositorio de estudio no sustituye al repositorio principal y no debe fusionarse con él.
+Este repositorio de estudio no sustituye al repositorio principal y no debe
+fusionarse con él.
 
 ## Método de estudio
 
@@ -43,7 +47,8 @@ Cada lección debería explicar:
 8. Qué alternativas de diseño existían.
 9. Qué ejercicios permiten practicar el concepto.
 
-El código podrá incluir comentarios educativos muy detallados, pero deberá conservar claramente la relación con la versión original.
+El código podrá incluir comentarios educativos muy detallados, pero deberá
+conservar claramente la relación con la versión original.
 
 ## Plan de lecciones
 
@@ -57,7 +62,7 @@ La progresión estable actual es:
 | [00](lessons/00-project-overview/README.md) | Historial hasta `v1.1` | Visión global y método |
 | [01](lessons/01-initial-platformio-project/README.md) | `e509f93` | Proyecto inicial con PlatformIO |
 | [02](lessons/02-minimal-functional/README.md) | `v0.1-minimal-functional` | Producto mínimo |
-| 03 | `v0.2-structured-bogde` | Arquitectura modular |
+| [03](lessons/03-modular-architecture/README.md) | `v0.2-structured-bogde` | Arquitectura modular |
 | 04 | `v0.3-persistent-calibration` | Calibración persistente |
 | 05 | `v0.4-very-low-warning` | Aviso crítico y tiempo |
 | 06 | `v0.5-custom-hx711-driver` | Driver HX711 propio |
@@ -106,6 +111,7 @@ La carpeta `reference/` reunirá explicaciones reutilizables sobre:
 Lección 00 desarrollada.
 Lección 01 desarrollada.
 Lección 02 desarrollada.
-Siguiente referencia: d237143.
-Siguiente lección: 03-modular-architecture.
+Lección 03 desarrollada.
+Siguiente referencia: 6a966f0.
+Siguiente lección: 04-persistent-calibration.
 ```

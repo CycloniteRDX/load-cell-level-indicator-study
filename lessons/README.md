@@ -2,7 +2,8 @@
 
 Esta carpeta contendrá el estudio progresivo del proyecto.
 
-Cada lección se añadirá cuando empiece a desarrollarse. No se copiarán todas las versiones del firmware de una sola vez.
+Cada lección se añadirá cuando empiece a desarrollarse. No se copiarán todas las
+versiones del firmware de una sola vez.
 
 Roadmap previsto:
 
@@ -51,21 +52,22 @@ en [`00-project-overview/README.md`](00-project-overview/README.md).
 | [00 — Visión global](00-project-overview/README.md) | Historial hasta `v1.1` | Desarrollada |
 | [01 — Proyecto inicial con PlatformIO](01-initial-platformio-project/README.md) | `e509f93` | Desarrollada |
 | [02 — Producto mínimo](02-minimal-functional/README.md) | `v0.1-minimal-functional` | Desarrollada |
+| [03 — Arquitectura modular](03-modular-architecture/README.md) | `v0.2-structured-bogde` | Desarrollada |
 
 La siguiente etapa será:
 
 ```text
-03-modular-architecture
+04-persistent-calibration
 ```
 
 Comenzará en:
 
 ```text
-d237143 — Update project seed after v0.1 milestone
+6a966f0 — Allow runtime scale calibration factor
 ```
 
 y terminará en:
 
 ```text
-v0.2-structured-bogde
+v0.3-persistent-calibration
 ```
