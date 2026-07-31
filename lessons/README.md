@@ -56,21 +56,22 @@ en [`00-project-overview/README.md`](00-project-overview/README.md).
 | [04 — Calibración persistente](04-persistent-calibration/README.md) | `v0.3-persistent-calibration` | Desarrollada |
 | [05 — Aviso crítico y tiempo no bloqueante](05-very-low-warning/README.md) | `v0.4-very-low-warning` | Desarrollada |
 | [06 — Driver HX711 propio](06-custom-hx711-driver/README.md) | `v0.5-custom-hx711-driver` | Desarrollada |
+| [07 — Hardware Abstraction Layer](07-hardware-abstraction/README.md) | `v0.6-project-hal` | Desarrollada |
 
 La siguiente etapa será:
 
 ```text
-07-hardware-abstraction
+08-native-unit-tests
 ```
 
 Comenzará en:
 
 ```text
-7f837ba — docs: define project HAL architecture
+7dcaf4e — docs: define native unit test strategy
 ```
 
 y terminará en:
 
 ```text
-v0.6-project-hal
+v0.7-native-unit-tests
 ```
