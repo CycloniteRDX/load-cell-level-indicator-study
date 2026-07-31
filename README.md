@@ -47,17 +47,33 @@ El código podrá incluir comentarios educativos muy detallados, pero deberá co
 
 ## Plan de lecciones
 
-```text
-00 — Visión global del sistema
-01 — Versión mínima funcional
-02 — Arquitectura modular
-03 — Calibración persistente
-04 — Driver HX711 propio
-05 — Hardware Abstraction Layer
-06 — Tests nativos
-07 — Periféricos AVR directos
-08 — Entry point bare-metal
-```
+El roadmap completo y sus criterios se explican en
+[`lessons/00-project-overview/README.md`](lessons/00-project-overview/README.md).
+
+La progresión estable actual es:
+
+| Lección | Referencia principal | Tema |
+| ---: | --- | --- |
+| 00 | Historial hasta `v1.1` | Visión global y método |
+| 01 | `e509f93` | Proyecto inicial con PlatformIO |
+| 02 | `v0.1-minimal-functional` | Producto mínimo |
+| 03 | `v0.2-structured-bogde` | Arquitectura modular |
+| 04 | `v0.3-persistent-calibration` | Calibración persistente |
+| 05 | `v0.4-very-low-warning` | Aviso crítico y tiempo |
+| 06 | `v0.5-custom-hx711-driver` | Driver HX711 propio |
+| 07 | `v0.6-project-hal` | Hardware Abstraction Layer |
+| 08 | `v0.7-native-unit-tests` | Pruebas nativas |
+| 09 | `v0.8-avr-gpio-backend` | GPIO AVR directo |
+| 10 | `v0.9-avr-timebase` | Base de tiempo AVR |
+| 11 | `v0.10-native-scale-tests` | Pruebas del módulo `scale` |
+| 12 | `v0.11-calibration-storage-hal` | HAL de almacenamiento |
+| 13 | `v0.12-direct-avr-eeprom` | EEPROM AVR directa |
+| 14 | `v0.13-console-abstraction` | Abstracción de consola |
+| 15 | `v0.14-direct-avr-uart` | USART AVR directa |
+| 16 | `v0.15-remove-arduino-delay` | Espera sin Arduino |
+| 17 | `v0.16-direct-avr-entrypoint` | Punto de entrada bare-metal |
+| 18 | `v1.0-functional-prototype` | Integración del prototipo |
+| 19 | `v1.1-safe-startup-tare` | Arranque y tara seguros |
 
 ## Temas de referencia
 
@@ -87,8 +103,7 @@ La carpeta `reference/` reunirá explicaciones reutilizables sobre:
 ## Estado actual
 
 ```text
-Repositorio inicializado.
-Lecciones aún no desarrolladas.
+Lección 00 desarrollada.
+Siguiente referencia: e509f93.
+Siguiente lección: 01-initial-platformio-project.
 ```
-
-El primer trabajo educativo será crear la lección `00-project-overview`.
