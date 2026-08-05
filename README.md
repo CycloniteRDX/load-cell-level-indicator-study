@@ -71,7 +71,7 @@ La progresión estable actual es:
 | [09](lessons/09-avr-gpio/README.md) | `v0.8-avr-gpio-backend` | GPIO AVR directo |
 | [10](lessons/10-avr-timebase/README.md) | `v0.9-avr-timebase` | Base de tiempo AVR |
 | [11](lessons/11-native-scale-tests/README.md) | `v0.10-native-scale-tests` | Pruebas del módulo `scale` |
-| 12 | `v0.11-calibration-storage-hal` | HAL de almacenamiento |
+| [12](lessons/12-storage-hal/README.md) | `v0.11-calibration-storage-hal` | HAL de almacenamiento |
 | 13 | `v0.12-direct-avr-eeprom` | EEPROM AVR directa |
 | 14 | `v0.13-console-abstraction` | Abstracción de consola |
 | 15 | `v0.14-direct-avr-uart` | USART AVR directa |
@@ -120,6 +120,7 @@ Lección 08 desarrollada.
 Lección 09 desarrollada.
 Lección 10 desarrollada.
 Lección 11 desarrollada.
-Siguiente referencia: 269c4d7.
-Siguiente lección: 12-storage-hal.
+Lección 12 desarrollada.
+Siguiente referencia: aab2260.
+Siguiente lección: 13-avr-eeprom.
 ```

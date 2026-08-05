@@ -61,21 +61,22 @@ en [`00-project-overview/README.md`](00-project-overview/README.md).
 | [09 — GPIO AVR directo](09-avr-gpio/README.md) | `v0.8-avr-gpio-backend` | Desarrollada |
 | [10 — Base de tiempo AVR](10-avr-timebase/README.md) | `v0.9-avr-timebase` | Desarrollada |
 | [11 — Pruebas nativas de `scale`](11-native-scale-tests/README.md) | `v0.10-native-scale-tests` | Desarrollada |
+| [12 — HAL de almacenamiento](12-storage-hal/README.md) | `v0.11-calibration-storage-hal` | Desarrollada |
 
 La siguiente etapa será:
 
 ```text
-12-storage-hal
+13-avr-eeprom
 ```
 
 Comenzará en:
 
 ```text
-269c4d7 — docs: define calibration storage HAL strategy
+aab2260 — docs: define direct AVR EEPROM strategy
 ```
 
 y terminará en:
 
 ```text
-v0.11-calibration-storage-hal
+v0.12-direct-avr-eeprom
 ```
