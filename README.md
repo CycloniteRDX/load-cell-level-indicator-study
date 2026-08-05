@@ -78,7 +78,7 @@ La progresión estable actual es:
 | [16](lessons/16-remove-arduino-delay/README.md) | `v0.15-remove-arduino-delay` | Espera sin Arduino |
 | [17](lessons/17-bare-metal-entrypoint/README.md) | `v0.16-direct-avr-entrypoint` | Punto de entrada bare-metal |
 | [18](lessons/18-functional-prototype/README.md) | `v1.0-functional-prototype` | Integración del prototipo |
-| 19 | `v1.1-safe-startup-tare` | Arranque y tara seguros |
+| [19](lessons/19-safe-startup-tare/README.md) | `v1.1-safe-startup-tare` | Arranque y tara seguros |
 
 ## Temas de referencia
 
@@ -127,6 +127,7 @@ Lección 15 desarrollada.
 Lección 16 desarrollada.
 Lección 17 desarrollada.
 Lección 18 desarrollada.
-Siguiente referencia: 5028d3f.
-Siguiente lección: 19-safe-startup-tare.
+Lección 19 desarrollada.
+Última referencia desarrollada: v1.1-safe-startup-tare.
+Siguiente hito previsto en producción: v1.2-non-blocking-application.
 ```

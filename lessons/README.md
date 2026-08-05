@@ -68,20 +68,21 @@ en [`00-project-overview/README.md`](00-project-overview/README.md).
 | [16 — Espera sin Arduino](16-remove-arduino-delay/README.md) | `v0.15-remove-arduino-delay` | Desarrollada |
 | [17 — Punto de entrada AVR bare-metal](17-bare-metal-entrypoint/README.md) | `v0.16-direct-avr-entrypoint` | Desarrollada |
 | [18 — Integración del prototipo funcional](18-functional-prototype/README.md) | `v1.0-functional-prototype` | Desarrollada |
+| [19 — Tara segura al arrancar](19-safe-startup-tare/README.md) | `v1.1-safe-startup-tare` | Desarrollada |
 
-La siguiente etapa será:
+La última etapa desarrollada es:
 
 ```text
 19-safe-startup-tare
 ```
 
-Comenzará en:
+Comienza en:
 
 ```text
 5028d3f — docs: add post-v1 continuation roadmap
 ```
 
-y terminará en:
+y termina en:
 
 ```text
 v1.1-safe-startup-tare
