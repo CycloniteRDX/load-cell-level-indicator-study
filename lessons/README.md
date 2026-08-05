@@ -66,21 +66,22 @@ en [`00-project-overview/README.md`](00-project-overview/README.md).
 | [14 — Abstracción de consola](14-console-abstraction/README.md) | `v0.13-console-abstraction` | Desarrollada |
 | [15 — USART AVR directa](15-avr-uart/README.md) | `v0.14-direct-avr-uart` | Desarrollada |
 | [16 — Espera sin Arduino](16-remove-arduino-delay/README.md) | `v0.15-remove-arduino-delay` | Desarrollada |
+| [17 — Punto de entrada AVR bare-metal](17-bare-metal-entrypoint/README.md) | `v0.16-direct-avr-entrypoint` | Desarrollada |
 
 La siguiente etapa será:
 
 ```text
-17-bare-metal-entrypoint
+18-functional-prototype
 ```
 
 Comenzará en:
 
 ```text
-105afac — docs: define direct AVR entry point strategy
+f9b998b — docs: add project README
 ```
 
 y terminará en:
 
 ```text
-v0.16-direct-avr-entrypoint
+v1.0-functional-prototype
 ```
