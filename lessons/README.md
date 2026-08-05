@@ -60,21 +60,22 @@ en [`00-project-overview/README.md`](00-project-overview/README.md).
 | [08 — Pruebas unitarias nativas](08-native-unit-tests/README.md) | `v0.7-native-unit-tests` | Desarrollada |
 | [09 — GPIO AVR directo](09-avr-gpio/README.md) | `v0.8-avr-gpio-backend` | Desarrollada |
 | [10 — Base de tiempo AVR](10-avr-timebase/README.md) | `v0.9-avr-timebase` | Desarrollada |
+| [11 — Pruebas nativas de `scale`](11-native-scale-tests/README.md) | `v0.10-native-scale-tests` | Desarrollada |
 
 La siguiente etapa será:
 
 ```text
-11-native-scale-tests
+12-storage-hal
 ```
 
 Comenzará en:
 
 ```text
-b5125f5 — docs: define native scale test strategy
+269c4d7 — docs: define calibration storage HAL strategy
 ```
 
 y terminará en:
 
 ```text
-v0.10-native-scale-tests
+v0.11-calibration-storage-hal
 ```
