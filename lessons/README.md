@@ -59,21 +59,22 @@ en [`00-project-overview/README.md`](00-project-overview/README.md).
 | [07 — Hardware Abstraction Layer](07-hardware-abstraction/README.md) | `v0.6-project-hal` | Desarrollada |
 | [08 — Pruebas unitarias nativas](08-native-unit-tests/README.md) | `v0.7-native-unit-tests` | Desarrollada |
 | [09 — GPIO AVR directo](09-avr-gpio/README.md) | `v0.8-avr-gpio-backend` | Desarrollada |
+| [10 — Base de tiempo AVR](10-avr-timebase/README.md) | `v0.9-avr-timebase` | Desarrollada |
 
 La siguiente etapa será:
 
 ```text
-10-avr-timebase
+11-native-scale-tests
 ```
 
 Comenzará en:
 
 ```text
-6dfefc6 — docs: define AVR timebase strategy
+b5125f5 — docs: define native scale test strategy
 ```
 
 y terminará en:
 
 ```text
-v0.9-avr-timebase
+v0.10-native-scale-tests
 ```
