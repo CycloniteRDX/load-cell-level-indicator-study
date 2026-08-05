@@ -67,21 +67,22 @@ en [`00-project-overview/README.md`](00-project-overview/README.md).
 | [15 — USART AVR directa](15-avr-uart/README.md) | `v0.14-direct-avr-uart` | Desarrollada |
 | [16 — Espera sin Arduino](16-remove-arduino-delay/README.md) | `v0.15-remove-arduino-delay` | Desarrollada |
 | [17 — Punto de entrada AVR bare-metal](17-bare-metal-entrypoint/README.md) | `v0.16-direct-avr-entrypoint` | Desarrollada |
+| [18 — Integración del prototipo funcional](18-functional-prototype/README.md) | `v1.0-functional-prototype` | Desarrollada |
 
 La siguiente etapa será:
 
 ```text
-18-functional-prototype
+19-safe-startup-tare
 ```
 
 Comenzará en:
 
 ```text
-f9b998b — docs: add project README
+5028d3f — docs: add post-v1 continuation roadmap
 ```
 
 y terminará en:
 
 ```text
-v1.0-functional-prototype
+v1.1-safe-startup-tare
 ```

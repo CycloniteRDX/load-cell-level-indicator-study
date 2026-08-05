@@ -77,7 +77,7 @@ La progresión estable actual es:
 | [15](lessons/15-avr-uart/README.md) | `v0.14-direct-avr-uart` | USART AVR directa |
 | [16](lessons/16-remove-arduino-delay/README.md) | `v0.15-remove-arduino-delay` | Espera sin Arduino |
 | [17](lessons/17-bare-metal-entrypoint/README.md) | `v0.16-direct-avr-entrypoint` | Punto de entrada bare-metal |
-| 18 | `v1.0-functional-prototype` | Integración del prototipo |
+| [18](lessons/18-functional-prototype/README.md) | `v1.0-functional-prototype` | Integración del prototipo |
 | 19 | `v1.1-safe-startup-tare` | Arranque y tara seguros |
 
 ## Temas de referencia
@@ -126,6 +126,7 @@ Lección 14 desarrollada.
 Lección 15 desarrollada.
 Lección 16 desarrollada.
 Lección 17 desarrollada.
-Siguiente referencia: f9b998b.
-Siguiente lección: 18-functional-prototype.
+Lección 18 desarrollada.
+Siguiente referencia: 5028d3f.
+Siguiente lección: 19-safe-startup-tare.
 ```
