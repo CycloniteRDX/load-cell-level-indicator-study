@@ -62,21 +62,22 @@ en [`00-project-overview/README.md`](00-project-overview/README.md).
 | [10 — Base de tiempo AVR](10-avr-timebase/README.md) | `v0.9-avr-timebase` | Desarrollada |
 | [11 — Pruebas nativas de `scale`](11-native-scale-tests/README.md) | `v0.10-native-scale-tests` | Desarrollada |
 | [12 — HAL de almacenamiento](12-storage-hal/README.md) | `v0.11-calibration-storage-hal` | Desarrollada |
+| [13 — EEPROM AVR directa](13-avr-eeprom/README.md) | `v0.12-direct-avr-eeprom` | Desarrollada |
 
 La siguiente etapa será:
 
 ```text
-13-avr-eeprom
+14-console-abstraction
 ```
 
 Comenzará en:
 
 ```text
-aab2260 — docs: define direct AVR EEPROM strategy
+96f03c0 — docs: define console abstraction strategy
 ```
 
 y terminará en:
 
 ```text
-v0.12-direct-avr-eeprom
+v0.13-console-abstraction
 ```

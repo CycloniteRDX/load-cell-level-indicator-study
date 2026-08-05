@@ -72,7 +72,7 @@ La progresión estable actual es:
 | [10](lessons/10-avr-timebase/README.md) | `v0.9-avr-timebase` | Base de tiempo AVR |
 | [11](lessons/11-native-scale-tests/README.md) | `v0.10-native-scale-tests` | Pruebas del módulo `scale` |
 | [12](lessons/12-storage-hal/README.md) | `v0.11-calibration-storage-hal` | HAL de almacenamiento |
-| 13 | `v0.12-direct-avr-eeprom` | EEPROM AVR directa |
+| [13](lessons/13-avr-eeprom/README.md) | `v0.12-direct-avr-eeprom` | EEPROM AVR directa |
 | 14 | `v0.13-console-abstraction` | Abstracción de consola |
 | 15 | `v0.14-direct-avr-uart` | USART AVR directa |
 | 16 | `v0.15-remove-arduino-delay` | Espera sin Arduino |
@@ -121,6 +121,7 @@ Lección 09 desarrollada.
 Lección 10 desarrollada.
 Lección 11 desarrollada.
 Lección 12 desarrollada.
-Siguiente referencia: aab2260.
-Siguiente lección: 13-avr-eeprom.
+Lección 13 desarrollada.
+Siguiente referencia: 96f03c0.
+Siguiente lección: 14-console-abstraction.
 ```
