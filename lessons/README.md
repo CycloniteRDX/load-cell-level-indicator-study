@@ -63,21 +63,22 @@ en [`00-project-overview/README.md`](00-project-overview/README.md).
 | [11 — Pruebas nativas de `scale`](11-native-scale-tests/README.md) | `v0.10-native-scale-tests` | Desarrollada |
 | [12 — HAL de almacenamiento](12-storage-hal/README.md) | `v0.11-calibration-storage-hal` | Desarrollada |
 | [13 — EEPROM AVR directa](13-avr-eeprom/README.md) | `v0.12-direct-avr-eeprom` | Desarrollada |
+| [14 — Abstracción de consola](14-console-abstraction/README.md) | `v0.13-console-abstraction` | Desarrollada |
 
 La siguiente etapa será:
 
 ```text
-14-console-abstraction
+15-avr-uart
 ```
 
 Comenzará en:
 
 ```text
-96f03c0 — docs: define console abstraction strategy
+68b8da7 — docs: complete historical memory usage records
 ```
 
 y terminará en:
 
 ```text
-v0.13-console-abstraction
+v0.14-direct-avr-uart
 ```
