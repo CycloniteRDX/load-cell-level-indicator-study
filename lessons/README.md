@@ -64,21 +64,22 @@ en [`00-project-overview/README.md`](00-project-overview/README.md).
 | [12 — HAL de almacenamiento](12-storage-hal/README.md) | `v0.11-calibration-storage-hal` | Desarrollada |
 | [13 — EEPROM AVR directa](13-avr-eeprom/README.md) | `v0.12-direct-avr-eeprom` | Desarrollada |
 | [14 — Abstracción de consola](14-console-abstraction/README.md) | `v0.13-console-abstraction` | Desarrollada |
+| [15 — USART AVR directa](15-avr-uart/README.md) | `v0.14-direct-avr-uart` | Desarrollada |
 
 La siguiente etapa será:
 
 ```text
-15-avr-uart
+16-remove-arduino-delay
 ```
 
 Comenzará en:
 
 ```text
-68b8da7 — docs: complete historical memory usage records
+f6d2afe — docs: fix memory history and UART validation formatting
 ```
 
 y terminará en:
 
 ```text
-v0.14-direct-avr-uart
+v0.15-remove-arduino-delay
 ```
