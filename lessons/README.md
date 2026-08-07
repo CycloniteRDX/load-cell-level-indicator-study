@@ -1,11 +1,12 @@
 # Lecciones
 
-Esta carpeta contendrá el estudio progresivo del proyecto.
+Esta carpeta contiene el estudio progresivo del proyecto desde el primer commit
+de PlatformIO hasta `v1.1-safe-startup-tare`.
 
-Cada lección se añadirá cuando empiece a desarrollarse. No se copiarán todas las
-versiones del firmware de una sola vez.
+Las lecciones 00–19 están desarrolladas y siguen la evolución histórica del
+repositorio de producción.
 
-Roadmap previsto:
+Recorrido disponible:
 
 ```text
 00-project-overview
@@ -30,12 +31,13 @@ Roadmap previsto:
 19-safe-startup-tare
 ```
 
-Cada lección podrá contener:
+Cada lección contiene, cuando corresponde:
 
 ```text
 README.md
 annotated-source/
 exercises.md
+solutions.md
 ```
 
 Cada lección agrupa una unidad pedagógica. Dentro de ella se conservarán fichas
@@ -87,3 +89,13 @@ y termina en:
 ```text
 v1.1-safe-startup-tare
 ```
+
+## Próxima ampliación
+
+No existe todavía una Lección 20 estable.
+
+El siguiente hito previsto en producción es
+`v1.2-non-blocking-application`. Solo se ampliará el roadmap educativo cuando
+ese trabajo esté implementado, probado, integrado y etiquetado en el
+repositorio de producción.
+

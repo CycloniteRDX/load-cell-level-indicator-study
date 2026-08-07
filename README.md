@@ -50,6 +50,19 @@ Cada lección debería explicar:
 El código podrá incluir comentarios educativos muy detallados, pero deberá
 conservar claramente la relación con la versión original.
 
+## Código anotado
+
+Las carpetas `annotated-source/` contienen copias pedagógicas derivadas de
+commits o tags concretos del repositorio de producción.
+
+Estas copias añaden comentarios detallados y pueden aplanar los archivos
+originalmente separados entre `src/` e `include/`. Su finalidad principal es
+facilitar la lectura y la comparación, no sustituir al árbol PlatformIO
+original.
+
+Para compilar, ejecutar tests o validar una versión debe recuperarse la
+referencia exacta indicada por la lección en el repositorio de producción.
+
 ## Plan de lecciones
 
 El roadmap completo y sus criterios se explican en
@@ -80,30 +93,14 @@ La progresión estable actual es:
 | [18](lessons/18-functional-prototype/README.md) | `v1.0-functional-prototype` | Integración del prototipo |
 | [19](lessons/19-safe-startup-tare/README.md) | `v1.1-safe-startup-tare` | Arranque y tara seguros |
 
-## Temas de referencia
+## Índice de referencia
 
-La carpeta `reference/` reunirá explicaciones reutilizables sobre:
+[`reference/README.md`](reference/README.md) permite localizar conceptos
+transversales como punteros, `static`, `volatile`, registros AVR, interrupciones,
+CRC, pruebas, HAL, máquinas de estados y ring buffers.
 
-- Variables y duración de almacenamiento.
-- `static`.
-- `volatile`.
-- Punteros.
-- Arrays.
-- `struct` y `enum`.
-- Cabeceras y unidades de traducción.
-- Linkage interno y externo.
-- Interoperabilidad entre C y C++.
-- Máscaras de bits.
-- Registros AVR.
-- Interrupciones.
-- Acceso atómico.
-- Flash, SRAM y EEPROM.
-- CRC.
-- Debounce.
-- Histéresis.
-- Máquinas de estados.
-- Ring buffers.
-- Drivers, HAL y aplicación.
+Las explicaciones completas permanecen en las lecciones donde esos conceptos
+aparecen dentro del firmware real.
 
 ## Estado actual
 

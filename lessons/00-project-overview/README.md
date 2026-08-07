@@ -5223,7 +5223,8 @@ No todas las etapas utilizarán las cinco formas. El primer commit no tiene una 
 
 ### 6.15 Estructura progresiva del repositorio de estudio
 
-La estructura crecerá cuando exista contenido que la justifique:
+La estructura actual agrupa cada unidad pedagógica con su explicación,
+ejercicios, soluciones y fuente anotada:
 
 ```text
 lessons/
@@ -5232,19 +5233,32 @@ lessons/
 ├── 01-initial-platformio-project/
 │   ├── README.md
 │   ├── annotated-source/
-│   └── exercises.md
-└── ...
+│   ├── exercises.md
+│   └── solutions.md
+├── ...
+└── 19-safe-startup-tare/
+    ├── README.md
+    ├── annotated-source/
+    ├── exercises.md
+    └── solutions.md
 
 reference/
-├── c-cpp-glossary.md
-├── execution-model.md
-└── ...
-
-exercises/
-└── ...
+└── README.md
 ```
 
-No necesitamos crear desde ahora todas las carpetas vacías. La estructura debe seguir al contenido.
+Los ejercicios pertenecen a la lección que proporciona su contexto. Por eso no
+existe una segunda carpeta `exercises/` en la raíz del repositorio.
+
+La carpeta `reference/` funciona como índice transversal. Permite localizar
+conceptos explicados en diferentes etapas sin duplicar las explicaciones de las
+lecciones.
+
+Cada `annotated-source/` es material pedagógico derivado de una referencia
+exacta de producción. Conserva el código relevante y añade comentarios
+didácticos, pero puede aplanar los archivos procedentes de `src/` e `include/`.
+Por tanto, debe utilizarse principalmente para lectura y comparación. La
+referencia autoritativa y compilable continúa siendo el commit o tag indicado
+del repositorio de producción.
 
 ### 6.16 Función concreta de la Lección 00
 
