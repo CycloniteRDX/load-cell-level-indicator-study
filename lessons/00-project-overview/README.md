@@ -4491,7 +4491,58 @@ sin confundir el contenido actual con el recipiente vacío?
 
 El hito estable quedó además respaldado por `225` pruebas nativas sin fallos. Esa cifra no sustituye a la validación física: describe la cantidad de casos automáticos existentes en ese momento.
 
-### 5.29 La hoja de ruta inicial no fue una profecía
+### 5.29 `v1.2-non-blocking-application`
+
+El siguiente problema no era la seguridad del cero, sino la capacidad de la
+aplicación para continuar avanzando mientras el HX711 producía veinte
+conversiones.
+
+En `v1.1`, tara y calibración podían conservar una llamada activa durante unos
+dos segundos a 10 SPS. La interrupción USART recibía caracteres, pero el
+superloop no podía interpretarlos, actualizar botones ni cancelar entre
+muestras.
+
+`v1.2` introdujo:
+
+- una máquina de estados de aplicación con once estados;
+- un recolector incremental start/update/take/cancel en `scale`;
+- arranque por polling de readiness y timeout total;
+- un estado de fallo cooperativo y latched;
+- tara y calibración divididas en pasos de cero o una muestra;
+- cancelación antes de recoger la siguiente conversión;
+- persistencia de candidatos antes de publicarlos en runtime;
+- un estado explícito para patrones temporales;
+- una política de descarte y supresión para entradas ocupadas;
+- una suite nativa integral de `app`.
+
+La pregunta resuelta fue:
+
+```text
+¿puede una operación seguir tardando varios segundos
+sin retener durante ese tiempo el control del superloop?
+```
+
+### 5.30 Validación de `v1.2`
+
+La release quedó identificada por:
+
+```text
+v1.2-non-blocking-application
+a89ea34 — merge: integrate non-blocking application
+```
+
+Se validaron `269/269` tests en `11/11` suites. El firmware AVR directo ocupó
+`217 B` de SRAM estática y `16 898 B` de flash; la referencia Arduino ocupó
+`226 B` y `17 194 B`.
+
+Diez pruebas físicas comprobaron startup, fault, cancelación entre muestras,
+persistencia, reintentos, patrones de resultado y respuesta a 10 SPS. Todas
+pasaron.
+
+Una corrección documental posterior quedó en `1b91d9f` sin mover el tag. Esto
+separa el objeto liberado de una rectificación honesta de su registro.
+
+### 5.31 La hoja de ruta inicial no fue una profecía
 
 Al principio se imaginó una secuencia aproximada:
 
@@ -4532,7 +4583,7 @@ lo que finalmente hicimos y validamos
 
 Una buena planificación debe poder adaptarse cuando el prototipo revela necesidades nuevas.
 
-### 5.30 Cuatro grandes fases del proyecto
+### 5.32 Cuatro grandes fases del proyecto
 
 Aunque existan muchos commits y tags, la evolución puede dividirse en cuatro fases principales.
 
@@ -4557,7 +4608,7 @@ También puede verse como una reducción progresiva de riesgos:
 | El firmware sigue dependiendo del core Arduino | Sustitución progresiva por AVR directo |
 | El arranque puede hacer una tara incorrecta | `v1.1-safe-startup-tare` |
 
-### 5.31 Lo que permaneció estable
+### 5.33 Lo que permaneció estable
 
 Aunque la implementación cambió profundamente, el recorrido principal de los datos permaneció reconocible:
 
@@ -4602,7 +4653,7 @@ setup()/loop()
 
 Esta estabilidad demuestra el valor de las fronteras creadas en `v0.2`.
 
-### 5.32 No hubo una reescritura completa
+### 5.34 No hubo una reescritura completa
 
 El proyecto no pasó de Arduino a bare-metal mediante una reescritura total.
 
@@ -4640,7 +4691,7 @@ Esta idea es aplicable a otros sistemas embebidos:
 
 No es necesario rehacer todo el firmware si las responsabilidades están bien separadas.
 
-### 5.33 El proyecto creció en dos direcciones
+### 5.35 El proyecto creció en dos direcciones
 
 La evolución no consistió solamente en añadir funciones.
 
@@ -4688,11 +4739,11 @@ verificable y modificable?
 
 Ambas clases de evolución son necesarias.
 
-### 5.34 Por qué estudiaremos primero las versiones antiguas
+### 5.36 Por qué estudiaremos primero las versiones antiguas
 
 La versión más reciente es la más completa, pero no es necesariamente el mejor punto para aprender.
 
-En `v1.1` aparecen simultáneamente:
+En `v1.2` aparecen simultáneamente:
 
 - Driver HX711.
 - HAL.
@@ -4723,6 +4774,7 @@ primer commit
 → AVR directo
 → v1.0
 → v1.1
+→ v1.2
 ```
 
 Cada versión introduce una cantidad limitada de ideas nuevas.
@@ -4736,7 +4788,7 @@ Esto permite preguntar en cada etapa:
 5. ¿Qué permaneció igual?
 6. ¿Cómo se comprobó el resultado?
 
-### 5.35 Resumen de la evolución
+### 5.37 Resumen de la evolución
 
 La historia completa puede condensarse así:
 
@@ -4775,6 +4827,9 @@ v1.0-functional-prototype
 
 v1.1-safe-startup-tare
     hacer seguro el arranque después de una pérdida de alimentación
+
+v1.2-non-blocking-application
+    conservar respuesta del superloop durante startup, tara y calibración
 ```
 
 La lección principal no es solamente que el proyecto terminó utilizando AVR directo.
@@ -4793,7 +4848,7 @@ construir algo pequeño
 
 El resultado final contiene muchas más capas que la primera versión, pero cada una apareció porque resolvía un problema concreto.
 
-### 5.36 Comprobación del apartado
+### 5.38 Comprobación del apartado
 
 Deberíamos poder:
 
@@ -5223,8 +5278,7 @@ No todas las etapas utilizarán las cinco formas. El primer commit no tiene una 
 
 ### 6.15 Estructura progresiva del repositorio de estudio
 
-La estructura actual agrupa cada unidad pedagógica con su explicación,
-ejercicios, soluciones y fuente anotada:
+La estructura crecerá cuando exista contenido que la justifique:
 
 ```text
 lessons/
@@ -5233,32 +5287,19 @@ lessons/
 ├── 01-initial-platformio-project/
 │   ├── README.md
 │   ├── annotated-source/
-│   ├── exercises.md
-│   └── solutions.md
-├── ...
-└── 19-safe-startup-tare/
-    ├── README.md
-    ├── annotated-source/
-    ├── exercises.md
-    └── solutions.md
+│   └── exercises.md
+└── ...
 
 reference/
-└── README.md
+├── c-cpp-glossary.md
+├── execution-model.md
+└── ...
+
+exercises/
+└── ...
 ```
 
-Los ejercicios pertenecen a la lección que proporciona su contexto. Por eso no
-existe una segunda carpeta `exercises/` en la raíz del repositorio.
-
-La carpeta `reference/` funciona como índice transversal. Permite localizar
-conceptos explicados en diferentes etapas sin duplicar las explicaciones de las
-lecciones.
-
-Cada `annotated-source/` es material pedagógico derivado de una referencia
-exacta de producción. Conserva el código relevante y añade comentarios
-didácticos, pero puede aplanar los archivos procedentes de `src/` e `include/`.
-Por tanto, debe utilizarse principalmente para lectura y comparación. La
-referencia autoritativa y compilable continúa siendo el commit o tag indicado
-del repositorio de producción.
+No necesitamos crear desde ahora todas las carpetas vacías. La estructura debe seguir al contenido.
 
 ### 6.16 Función concreta de la Lección 00
 
@@ -6293,6 +6334,7 @@ Esta forma de diagnóstico es transferible al mezclador de leche, LoRa, STM32, E
 | `v0.8–v0.16` | Registros, interrupciones, atomicidad, UART y entrypoint |
 | `v1.0` | Integración y release |
 | `v1.1` | Política segura, CRC, layout EEPROM y recuperación |
+| `v1.2` | Cooperación, split-phase, deadlines y tests integrales de aplicación |
 
 ### 8.27 Comprobación del apartado
 
@@ -6351,7 +6393,7 @@ No empezaremos directamente por `v0.2` ni por el firmware final.
 Referencia principal:
 
 ```text
-historial completo hasta v1.1-safe-startup-tare
+historial completo hasta v1.2-non-blocking-application
 ```
 
 Objetivos:
@@ -6795,13 +6837,37 @@ Estudiaremos:
 - Rollback ante error.
 - Validación automática y física.
 
+Esta lección establece la política segura que `v1.2` conservará durante el
+rediseño cooperativo.
+
+#### Lección 20 — Aplicación cooperativa no bloqueante
+
+Referencia:
+
+```text
+v1.2-non-blocking-application
+```
+
+Estudiaremos:
+
+- Qué significa no bloqueante en un superloop bare-metal.
+- Estados de aplicación y recolector incremental.
+- Operaciones start/update/take/cancel.
+- Arranque por readiness y timeout total.
+- Tara y calibración con cero o una muestra por iteración.
+- Persistencia antes de aplicar candidatos.
+- Prioridad de cancelación y deadlines exactos.
+- Política de entradas durante estados ocupados.
+- Supresión de pulsaciones a través del debounce.
+- Tests integrales con fakes y validación física.
+
 Esta lección cierra el recorrido del firmware estable actual.
 
 ### 9.9 Vista completa
 
 | Lección | Referencia final | Tema central |
 | ---: | --- | --- |
-| 00 | `v1.1` como mapa | Visión global |
+| 00 | `v1.2` como mapa | Visión global |
 | 01 | `e509f93` | PlatformIO y primer programa |
 | 02 | `v0.1` | Producto mínimo |
 | 03 | `v0.2` | Módulos |
@@ -6821,6 +6887,7 @@ Esta lección cierra el recorrido del firmware estable actual.
 | 17 | `v0.16` | `main()` AVR |
 | 18 | `v1.0` | Integración |
 | 19 | `v1.1` | Arranque seguro |
+| 20 | `v1.2` | Aplicación cooperativa |
 
 Los nombres cortos de esta tabla son orientativos. En cada lección se registrará el tag completo.
 
@@ -6889,9 +6956,9 @@ a hacer parpadear físicamente el LED del Nano?
 
 ### 9.13 Qué no forma parte todavía del roadmap de estudio estable
 
-El repositorio de producción propone trabajos futuros, como operaciones completamente no bloqueantes, diagnóstico ampliado, watchdog, filtrado y LoRa.
+El repositorio de producción propone trabajos futuros, como diagnóstico ampliado, watchdog, filtrado y LoRa.
 
-No los convertiremos aún en lecciones históricas porque todavía no forman parte de un tag estable posterior a `v1.1`.
+No los convertiremos aún en lecciones históricas porque todavía no forman parte de un tag estable posterior a `v1.2`.
 
 Cuando exista una versión implementada y validada:
 
@@ -6913,7 +6980,7 @@ Deberíamos poder:
 4. Distinguir las fases de producto, arquitectura, dependencias, pruebas, AVR e integración.
 5. Ubicar cada tag estable dentro de una lección.
 6. Explicar cómo se tratarán commits documentales, merges y reverts.
-7. Justificar por qué el roadmap termina actualmente en `v1.1`.
+7. Justificar por qué el roadmap termina actualmente en `v1.2`.
 8. Describir qué trabajo práctico cierra una ficha.
 
 ## 10. Comprobación de comprensión
@@ -7093,6 +7160,7 @@ Relaciona el hito con su problema principal:
 | `v0.16-direct-avr-entrypoint` | H. Necesidad de verificar lógica sin hardware |
 | `v1.0-functional-prototype` | I. Core Arduino todavía controla el punto de entrada |
 | `v1.1-safe-startup-tare` | J. Cerrar el primer prototipo completo |
+| `v1.2-non-blocking-application` | K. Pausas de varios segundos durante muestreo |
 
 ### 10.6 Prácticas recomendadas antes de la Lección 01
 
@@ -7255,6 +7323,7 @@ v0.7  → H
 v0.16 → I
 v1.0  → J
 v1.1  → A
+v1.2  → K
 ```
 
 ### 10.8 Criterio para continuar

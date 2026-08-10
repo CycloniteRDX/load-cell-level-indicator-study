@@ -1,0 +1,2139 @@
+/*
+ * COPIA DIDÁCTICA DE v1.2-non-blocking-application
+ *
+ * Este archivo es el núcleo de la Lección 20. En v1.1 la aplicación ya
+ * arrancaba de forma segura, pero la tara y las dos fases de calibración
+ * recogían veinte conversiones dentro de una sola llamada. A 10 SPS eso
+ * retenía app_update() durante unos dos segundos.
+ *
+ * v1.2 convierte cada condición de larga duración en un app_state_t. El
+ * superloop llama repetidamente a app_update(); cada iteración procesa la
+ * política de entradas del estado actual, avanza como máximo una conversión
+ * HX711 preparada y retorna. No hay scheduler oculto ni RTOS: el progreso se
+ * conserva en variables static y todos los módulos cooperan devolviendo el
+ * control con rapidez.
+ *
+ * Los estados de muestreo nunca aplican directamente un resultado parcial.
+ * La aplicación recibe un promedio candidato, guarda y verifica primero el
+ * registro EEPROM y solo después modifica el offset o el factor activos. Esta
+ * regla simplifica el rollback: si la persistencia falla, el estado runtime
+ * anterior sigue intacto.
+ *
+ * También se hacen explícitos tres contextos que antes podían quedar ocultos
+ * en una llamada bloqueante: STARTUP_WAIT_FOR_SCALE, RESULT_PATTERN y FAULT.
+ * Cada uno posee una política concreta para UART, D4, D8, LED y transición de
+ * salida. La supresión hasta liberación impide que una pulsación consumida en
+ * un contexto se convierta después en una pulsación larga distinta.
+ */
+
+#include <math.h>
+#include <stdint.h>
+
+#include "app.h"
+#include "button.h"
+#include "config.h"
+#include "console.h"
+#include "level_indicator.h"
+#include "scale.h"
+#include "calibration_storage.h"
+#include "tare_storage.h"
+#include "indicator_leds.h"
+#include "operation_indicator.h"
+#include "hal_time.h"
+
+
+static float latest_weight_grams = 0.0F;
+static bool measurement_available = false;
+static bool tare_available = false;
+
+static button_t tare_button;
+static button_t calibration_button;
+
+static uint32_t last_print_ms = 0;
+
+
+/*
+ * Cooperative application states.
+ *
+ * Every long-lived application condition, including a
+ * temporary result pattern, has an explicit state.
+ */
+typedef enum
+{
+    APP_STATE_STARTUP_WAIT_FOR_SCALE,
+    APP_STATE_STARTUP_LOAD_CONFIGURATION,
+    APP_STATE_TARE_REQUIRED,
+    APP_STATE_NORMAL_OPERATION,
+    APP_STATE_TARE_SAMPLING,
+    APP_STATE_CALIBRATION_WAITING_FOR_ZERO,
+    APP_STATE_CALIBRATION_ZERO_SAMPLING,
+    APP_STATE_CALIBRATION_WAITING_FOR_MASS,
+    APP_STATE_CALIBRATION_MASS_SAMPLING,
+    APP_STATE_RESULT_PATTERN,
+    APP_STATE_FAULT
+} app_state_t;
+
+
+static app_state_t app_state =
+    APP_STATE_STARTUP_WAIT_FOR_SCALE;
+
+static uint32_t operation_started_ms = 0UL;
+
+/*
+ * Idle state to restore if an operational tare is
+ * cancelled or fails.
+ */
+static app_state_t tare_return_state =
+    APP_STATE_TARE_REQUIRED;
+
+/*
+ * State entered after a finite success or error
+ * indication releases the shared LEDs.
+ */
+static app_state_t state_after_result =
+    APP_STATE_TARE_REQUIRED;
+
+
+static app_state_t get_idle_application_state(void)
+{
+    if (tare_available)
+    {
+        return APP_STATE_NORMAL_OPERATION;
+    }
+
+    return APP_STATE_TARE_REQUIRED;
+}
+
+
+static operation_indicator_mode_t
+get_idle_operation_mode(void)
+{
+    if (tare_available)
+    {
+        return OPERATION_INDICATOR_NONE;
+    }
+
+    return OPERATION_INDICATOR_TARE_REQUIRED;
+}
+
+
+static void restore_idle_application_state(void)
+{
+    app_state = get_idle_application_state();
+
+    const operation_indicator_mode_t idle_mode =
+        get_idle_operation_mode();
+
+    if (idle_mode == OPERATION_INDICATOR_NONE)
+    {
+        operation_indicator_clear();
+        return;
+    }
+
+    operation_indicator_set_mode(idle_mode);
+}
+
+
+static void enter_fault_state(void)
+{
+    app_state = APP_STATE_FAULT;
+
+    measurement_available = false;
+
+    scale_cancel_sample_collection();
+    level_indicator_reset();
+
+    operation_indicator_set_mode(
+        OPERATION_INDICATOR_FAULT
+    );
+}
+
+
+static operation_indicator_mode_t
+get_operation_mode_for_idle_state(
+    app_state_t idle_state
+)
+{
+    if (idle_state == APP_STATE_NORMAL_OPERATION)
+    {
+        return OPERATION_INDICATOR_NONE;
+    }
+
+    return OPERATION_INDICATOR_TARE_REQUIRED;
+}
+
+
+static void start_error_result_pattern(
+    app_state_t next_state,
+    operation_indicator_mode_t next_mode
+)
+{
+    state_after_result = next_state;
+    app_state = APP_STATE_RESULT_PATTERN;
+
+    operation_indicator_show_error(next_mode);
+}
+
+
+static void start_success_result_pattern(
+    app_state_t next_state
+)
+{
+    state_after_result = next_state;
+    app_state = APP_STATE_RESULT_PATTERN;
+
+    operation_indicator_show_success();
+}
+
+
+static void restore_tare_return_state(void)
+{
+    app_state = tare_return_state;
+
+    const operation_indicator_mode_t return_mode =
+        get_operation_mode_for_idle_state(
+            tare_return_state
+        );
+
+    if (return_mode == OPERATION_INDICATOR_NONE)
+    {
+        operation_indicator_clear();
+        return;
+    }
+
+    operation_indicator_set_mode(return_mode);
+}
+
+
+static void finish_tare_with_error(void)
+{
+    scale_cancel_sample_collection();
+
+    measurement_available = false;
+    level_indicator_reset();
+
+    start_error_result_pattern(
+        tare_return_state,
+        get_operation_mode_for_idle_state(
+            tare_return_state
+        )
+    );
+
+    /*
+     * Input received while the bounded failure handling
+     * was running must not become an idle-state action.
+     */
+    button_suppress_hold_until_release(
+        &tare_button
+    );
+
+    button_suppress_hold_until_release(
+        &calibration_button
+    );
+
+    console_discard_input();
+}
+
+
+static void cancel_tare(void)
+{
+    scale_cancel_sample_collection();
+
+    measurement_available = false;
+    level_indicator_reset();
+
+    restore_tare_return_state();
+
+    console_discard_input();
+
+    console_newline();
+    CONSOLE_PRINTLN("Tare cancelled.");
+
+    CONSOLE_PRINTLN(
+        "The previous tare offset remains active."
+    );
+
+    console_newline();
+}
+
+
+static void start_tare(void)
+{
+    tare_return_state =
+        get_idle_application_state();
+
+    measurement_available = false;
+    level_indicator_reset();
+
+    console_newline();
+    CONSOLE_PRINTLN("Taring...");
+    CONSOLE_PRINTLN(
+        "Leave only the empty platform or container."
+    );
+
+    CONSOLE_PRINTLN(
+        "Press TARE again or send 'q' to cancel."
+    );
+
+    if (!scale_start_sample_collection(
+            TARE_SAMPLES))
+    {
+        CONSOLE_PRINTLN(
+            "ERROR: Tare sample collection could not be started."
+        );
+
+        CONSOLE_PRINTLN(
+            "The previous tare offset remains active."
+        );
+
+        finish_tare_with_error();
+        console_newline();
+        return;
+    }
+
+    operation_started_ms = hal_time_millis();
+
+    operation_indicator_set_mode(
+        OPERATION_INDICATOR_TARE
+    );
+
+    app_state = APP_STATE_TARE_SAMPLING;
+}
+
+
+static bool process_tare_sampling_input(void)
+{
+    const bool tare_pressed =
+        button_was_pressed(&tare_button);
+
+    /*
+     * Suppress both a debounced press and a candidate
+     * press that has not completed its debounce interval.
+     * The initiating D4 hold also remains harmless until
+     * the user releases it.
+     */
+    button_suppress_hold_until_release(
+        &tare_button
+    );
+
+    (void)button_was_pressed(
+        &calibration_button
+    );
+
+    button_suppress_hold_until_release(
+        &calibration_button
+    );
+
+    if (tare_pressed)
+    {
+        cancel_tare();
+        return true;
+    }
+
+    if (!console_input_available())
+    {
+        return false;
+    }
+
+    char command = '\0';
+    const bool command_read =
+        console_read_char(&command);
+
+    console_discard_input();
+
+    if (!command_read)
+    {
+        return false;
+    }
+
+    if ((command == 'q') ||
+        (command == 'Q'))
+    {
+        cancel_tare();
+        return true;
+    }
+
+    CONSOLE_PRINTLN(
+        "Tare is in progress. Send 'q' to cancel."
+    );
+
+    return false;
+}
+
+
+static void complete_tare(
+    int32_t candidate_tare_offset
+)
+{
+    /*
+     * Persist and verify the candidate before changing
+     * the active runtime offset. A failed save therefore
+     * needs no RAM rollback.
+     */
+    if (!tare_storage_save(
+            candidate_tare_offset))
+    {
+        CONSOLE_PRINTLN(
+            "ERROR: New tare offset could not be saved."
+        );
+
+        CONSOLE_PRINTLN(
+            "The previous tare offset remains active."
+        );
+
+        finish_tare_with_error();
+        console_newline();
+        return;
+    }
+
+    scale_set_offset(candidate_tare_offset);
+
+    tare_available = true;
+    app_state = APP_STATE_NORMAL_OPERATION;
+
+    measurement_available = false;
+    level_indicator_reset();
+
+    operation_indicator_clear();
+
+    /*
+     * Do not reinterpret input received during the
+     * bounded EEPROM save and verification step.
+     */
+    button_suppress_hold_until_release(
+        &tare_button
+    );
+
+    button_suppress_hold_until_release(
+        &calibration_button
+    );
+
+    console_discard_input();
+
+    CONSOLE_PRINT("New tare offset: ");
+    console_print_int32(candidate_tare_offset);
+    console_newline();
+
+    CONSOLE_PRINTLN("Tare completed and saved.");
+    console_newline();
+}
+
+
+static void update_tare_sampling(void)
+{
+    if (process_tare_sampling_input())
+    {
+        return;
+    }
+
+    const scale_sample_collection_status_t status =
+        scale_update_sample_collection();
+
+    if (status == SCALE_SAMPLE_COLLECTION_COMPLETE)
+    {
+        int32_t candidate_tare_offset = 0;
+
+        if (!scale_take_sample_average(
+                &candidate_tare_offset))
+        {
+            CONSOLE_PRINTLN(
+                "ERROR: Completed tare average could not be obtained."
+            );
+
+            CONSOLE_PRINTLN(
+                "The previous tare offset remains active."
+            );
+
+            finish_tare_with_error();
+            console_newline();
+            return;
+        }
+
+        complete_tare(candidate_tare_offset);
+        return;
+    }
+
+    if (status == SCALE_SAMPLE_COLLECTION_ERROR)
+    {
+        CONSOLE_PRINTLN(
+            "ERROR: Tare samples could not be read."
+        );
+
+        CONSOLE_PRINTLN(
+            "The previous tare offset remains active."
+        );
+
+        finish_tare_with_error();
+        console_newline();
+        return;
+    }
+
+    if (status != SCALE_SAMPLE_COLLECTION_IN_PROGRESS)
+    {
+        CONSOLE_PRINTLN(
+            "ERROR: Invalid tare sample collection state."
+        );
+
+        CONSOLE_PRINTLN(
+            "The previous tare offset remains active."
+        );
+
+        finish_tare_with_error();
+        console_newline();
+        return;
+    }
+
+    const uint32_t now = hal_time_millis();
+
+    if ((uint32_t)(now - operation_started_ms) <
+        SCALE_SAMPLE_COLLECTION_TIMEOUT_MS)
+    {
+        return;
+    }
+
+    CONSOLE_PRINTLN(
+        "ERROR: Tare sample collection timed out."
+    );
+
+    CONSOLE_PRINTLN(
+        "The previous tare offset remains active."
+    );
+
+    finish_tare_with_error();
+    console_newline();
+}
+
+
+static void save_current_calibration(void)
+{
+    const float calibration_factor =
+        scale_get_calibration_factor();
+
+    console_newline();
+    CONSOLE_PRINT("Saving calibration factor: ");
+    console_print_float(
+        calibration_factor,
+        6U
+    );
+    CONSOLE_PRINTLN(" counts/g");
+
+    if (!calibration_storage_save(
+            calibration_factor))
+    {
+        CONSOLE_PRINTLN("ERROR: Calibration could not be saved.");
+
+        console_newline();
+        return;
+    }
+
+    CONSOLE_PRINTLN("Calibration saved successfully.");
+
+    console_newline();
+}
+
+
+static void clear_stored_calibration(void)
+{
+    console_newline();
+
+    if (!calibration_storage_clear())
+    {
+        CONSOLE_PRINTLN("ERROR: Stored calibration "
+            "could not be cleared.");
+
+        console_newline();
+        return;
+    }
+
+    CONSOLE_PRINTLN("Stored calibration cleared.");
+
+    CONSOLE_PRINTLN("The active factor remains unchanged "
+        "until the next restart.");
+
+    console_newline();
+}
+
+
+static void clear_stored_tare(void)
+{
+    console_newline();
+
+    if (!tare_storage_clear())
+    {
+        CONSOLE_PRINTLN(
+            "ERROR: Stored tare offset could not be cleared."
+        );
+
+        console_newline();
+        return;
+    }
+
+    /*
+     * A persisted tare no longer exists, so normal
+     * measurement must stop immediately.
+     *
+     * The offset currently held by scale remains in RAM,
+     * but it is deliberately ignored until a new tare is
+     * measured and saved.
+     */
+    tare_available = false;
+    app_state = APP_STATE_TARE_REQUIRED;
+    measurement_available = false;
+
+    level_indicator_reset();
+
+    operation_indicator_set_mode(
+        OPERATION_INDICATOR_TARE_REQUIRED
+    );
+
+    CONSOLE_PRINTLN(
+        "Stored tare offset cleared."
+    );
+
+    CONSOLE_PRINTLN(
+        "Normal level indication is disabled."
+    );
+
+    CONSOLE_PRINTLN(
+        "Place the empty container on the platform."
+    );
+
+    CONSOLE_PRINTLN(
+        "Hold TARE for 3 seconds or send 't' to establish zero."
+    );
+
+    console_newline();
+}
+
+
+static bool calibration_is_active(void)
+{
+    return
+        (app_state ==
+            APP_STATE_CALIBRATION_WAITING_FOR_ZERO) ||
+        (app_state ==
+            APP_STATE_CALIBRATION_ZERO_SAMPLING) ||
+        (app_state ==
+            APP_STATE_CALIBRATION_WAITING_FOR_MASS) ||
+        (app_state ==
+            APP_STATE_CALIBRATION_MASS_SAMPLING);
+}
+
+
+static void start_calibration(void)
+{
+    measurement_available = false;
+    level_indicator_reset();
+
+    app_state =
+        APP_STATE_CALIBRATION_WAITING_FOR_ZERO;
+
+    operation_indicator_set_mode(
+        OPERATION_INDICATOR_CALIBRATION_ZERO
+    );
+
+    console_newline();
+    CONSOLE_PRINTLN(
+        "=== Calibration started ==="
+    );
+
+    CONSOLE_PRINTLN(
+        "Remove the measured load."
+    );
+
+    CONSOLE_PRINTLN(
+        "Leave only the empty platform or container."
+    );
+
+    CONSOLE_PRINTLN(
+        "Wait until the system is stable."
+    );
+
+    CONSOLE_PRINTLN(
+        "Send 'c' or press CAL to confirm the zero condition."
+    );
+
+    CONSOLE_PRINTLN(
+        "Press TARE or send 'q' to cancel calibration."
+    );
+
+    console_newline();
+}
+
+
+static void cancel_calibration(void)
+{
+    if (!calibration_is_active())
+    {
+        console_newline();
+        CONSOLE_PRINTLN(
+            "No calibration is currently active."
+        );
+        console_newline();
+        return;
+    }
+
+    scale_cancel_sample_collection();
+
+    measurement_available = false;
+
+    level_indicator_reset();
+    restore_idle_application_state();
+
+    button_suppress_hold_until_release(
+        &tare_button
+    );
+
+    button_suppress_hold_until_release(
+        &calibration_button
+    );
+
+    console_discard_input();
+
+    console_newline();
+    CONSOLE_PRINTLN("Calibration cancelled.");
+
+    CONSOLE_PRINTLN(
+        "The active calibration factor "
+        "has not been changed."
+    );
+
+    if (tare_available)
+    {
+        CONSOLE_PRINTLN(
+            "Normal measurement resumed."
+        );
+    }
+    else
+    {
+        CONSOLE_PRINTLN(
+            "Tare is still required before "
+            "normal measurement."
+        );
+    }
+
+    console_newline();
+}
+
+
+static bool process_calibration_sampling_input(void)
+{
+    const bool tare_pressed =
+        button_was_pressed(&tare_button);
+
+    button_suppress_hold_until_release(
+        &tare_button
+    );
+
+    (void)button_was_pressed(
+        &calibration_button
+    );
+
+    button_suppress_hold_until_release(
+        &calibration_button
+    );
+
+    if (tare_pressed)
+    {
+        cancel_calibration();
+        return true;
+    }
+
+    if (!console_input_available())
+    {
+        return false;
+    }
+
+    char command = '\0';
+    const bool command_read =
+        console_read_char(&command);
+
+    console_discard_input();
+
+    if (!command_read)
+    {
+        return false;
+    }
+
+    if ((command == 'q') ||
+        (command == 'Q'))
+    {
+        cancel_calibration();
+        return true;
+    }
+
+    CONSOLE_PRINTLN(
+        "Calibration sampling is in progress. "
+        "Send 'q' to cancel."
+    );
+
+    return false;
+}
+
+
+static void finish_calibration_sampling_with_error(
+    app_state_t retry_state,
+    operation_indicator_mode_t retry_mode
+)
+{
+    scale_cancel_sample_collection();
+
+    measurement_available = false;
+    level_indicator_reset();
+
+    start_error_result_pattern(
+        retry_state,
+        retry_mode
+    );
+
+    button_suppress_hold_until_release(
+        &tare_button
+    );
+
+    button_suppress_hold_until_release(
+        &calibration_button
+    );
+
+    console_discard_input();
+}
+
+
+static void start_calibration_zero_sampling(void)
+{
+    console_newline();
+    CONSOLE_PRINTLN(
+        "Collecting calibration tare samples..."
+    );
+
+    CONSOLE_PRINTLN(
+        "Press TARE or send 'q' to cancel calibration."
+    );
+
+    if (!scale_start_sample_collection(
+            TARE_SAMPLES))
+    {
+        CONSOLE_PRINTLN(
+            "ERROR: Calibration tare sample "
+            "collection could not be started."
+        );
+
+        CONSOLE_PRINTLN(
+            "The previous tare offset remains active."
+        );
+
+        CONSOLE_PRINTLN(
+            "Keep the empty container in place "
+            "and confirm again."
+        );
+
+        finish_calibration_sampling_with_error(
+            APP_STATE_CALIBRATION_WAITING_FOR_ZERO,
+            OPERATION_INDICATOR_CALIBRATION_ZERO
+        );
+
+        console_newline();
+        return;
+    }
+
+    operation_started_ms = hal_time_millis();
+
+    operation_indicator_set_mode(
+        OPERATION_INDICATOR_TARE
+    );
+
+    app_state =
+        APP_STATE_CALIBRATION_ZERO_SAMPLING;
+}
+
+
+static void complete_calibration_zero(
+    int32_t candidate_tare_offset
+)
+{
+    /*
+     * Save and verify the candidate before changing the
+     * active offset. Failure therefore leaves both the
+     * previous runtime offset and tare availability
+     * untouched.
+     */
+    if (!tare_storage_save(
+            candidate_tare_offset))
+    {
+        CONSOLE_PRINTLN(
+            "ERROR: Calibration tare could not be saved."
+        );
+
+        CONSOLE_PRINTLN(
+            "The previous tare offset remains active."
+        );
+
+        CONSOLE_PRINTLN(
+            "Keep the empty container in place "
+            "and confirm again."
+        );
+
+        finish_calibration_sampling_with_error(
+            APP_STATE_CALIBRATION_WAITING_FOR_ZERO,
+            OPERATION_INDICATOR_CALIBRATION_ZERO
+        );
+
+        console_newline();
+        return;
+    }
+
+    scale_set_offset(candidate_tare_offset);
+    tare_available = true;
+
+    measurement_available = false;
+    level_indicator_reset();
+
+    app_state =
+        APP_STATE_CALIBRATION_WAITING_FOR_MASS;
+
+    operation_indicator_set_mode(
+        OPERATION_INDICATOR_CALIBRATION_MASS
+    );
+
+    button_suppress_hold_until_release(
+        &tare_button
+    );
+
+    button_suppress_hold_until_release(
+        &calibration_button
+    );
+
+    console_discard_input();
+
+    CONSOLE_PRINT("Tare offset: ");
+    console_print_int32(
+        candidate_tare_offset
+    );
+    console_newline();
+
+    CONSOLE_PRINTLN(
+        "Calibration tare saved successfully."
+    );
+
+    console_newline();
+    CONSOLE_PRINT("Place the reference mass: ");
+    console_print_float(
+        CALIBRATION_MASS_GRAMS,
+        2U
+    );
+    CONSOLE_PRINTLN(" g");
+
+    CONSOLE_PRINTLN(
+        "Wait until the measurement is stable."
+    );
+
+    CONSOLE_PRINTLN(
+        "Send 'c' or press CAL to calculate and save calibration."
+    );
+
+    CONSOLE_PRINTLN(
+        "Press TARE or send 'q' to cancel calibration."
+    );
+
+    console_newline();
+}
+
+
+static void update_calibration_zero_sampling(void)
+{
+    if (process_calibration_sampling_input())
+    {
+        return;
+    }
+
+    const scale_sample_collection_status_t status =
+        scale_update_sample_collection();
+
+    if (status == SCALE_SAMPLE_COLLECTION_COMPLETE)
+    {
+        int32_t candidate_tare_offset = 0;
+
+        if (!scale_take_sample_average(
+                &candidate_tare_offset))
+        {
+            CONSOLE_PRINTLN(
+                "ERROR: Completed calibration tare "
+                "average could not be obtained."
+            );
+
+            CONSOLE_PRINTLN(
+                "The previous tare offset remains active."
+            );
+
+            finish_calibration_sampling_with_error(
+                APP_STATE_CALIBRATION_WAITING_FOR_ZERO,
+                OPERATION_INDICATOR_CALIBRATION_ZERO
+            );
+
+            console_newline();
+            return;
+        }
+
+        complete_calibration_zero(
+            candidate_tare_offset
+        );
+        return;
+    }
+
+    if (status == SCALE_SAMPLE_COLLECTION_ERROR)
+    {
+        CONSOLE_PRINTLN(
+            "ERROR: Calibration tare samples "
+            "could not be read."
+        );
+
+        CONSOLE_PRINTLN(
+            "The previous tare offset remains active."
+        );
+
+        CONSOLE_PRINTLN(
+            "Keep the empty container in place "
+            "and confirm again."
+        );
+
+        finish_calibration_sampling_with_error(
+            APP_STATE_CALIBRATION_WAITING_FOR_ZERO,
+            OPERATION_INDICATOR_CALIBRATION_ZERO
+        );
+
+        console_newline();
+        return;
+    }
+
+    if (status != SCALE_SAMPLE_COLLECTION_IN_PROGRESS)
+    {
+        CONSOLE_PRINTLN(
+            "ERROR: Invalid calibration tare "
+            "sample collection state."
+        );
+
+        finish_calibration_sampling_with_error(
+            APP_STATE_CALIBRATION_WAITING_FOR_ZERO,
+            OPERATION_INDICATOR_CALIBRATION_ZERO
+        );
+
+        console_newline();
+        return;
+    }
+
+    const uint32_t now = hal_time_millis();
+
+    if ((uint32_t)(now - operation_started_ms) <
+        SCALE_SAMPLE_COLLECTION_TIMEOUT_MS)
+    {
+        return;
+    }
+
+    CONSOLE_PRINTLN(
+        "ERROR: Calibration tare sample "
+        "collection timed out."
+    );
+
+    CONSOLE_PRINTLN(
+        "The previous tare offset remains active."
+    );
+
+    finish_calibration_sampling_with_error(
+        APP_STATE_CALIBRATION_WAITING_FOR_ZERO,
+        OPERATION_INDICATOR_CALIBRATION_ZERO
+    );
+
+    console_newline();
+}
+
+
+static void start_calibration_mass_sampling(void)
+{
+    console_newline();
+    CONSOLE_PRINTLN(
+        "Collecting calibration samples..."
+    );
+
+    CONSOLE_PRINTLN(
+        "Press TARE or send 'q' to cancel calibration."
+    );
+
+    if (!scale_start_sample_collection(
+            CALIBRATION_SAMPLES))
+    {
+        CONSOLE_PRINTLN(
+            "ERROR: Calibration sample collection "
+            "could not be started."
+        );
+
+        CONSOLE_PRINTLN(
+            "Keep the mass in place and confirm again."
+        );
+
+        finish_calibration_sampling_with_error(
+            APP_STATE_CALIBRATION_WAITING_FOR_MASS,
+            OPERATION_INDICATOR_CALIBRATION_MASS
+        );
+
+        console_newline();
+        return;
+    }
+
+    operation_started_ms = hal_time_millis();
+
+    operation_indicator_set_mode(
+        OPERATION_INDICATOR_CALIBRATION_MASS
+    );
+
+    app_state =
+        APP_STATE_CALIBRATION_MASS_SAMPLING;
+}
+
+
+static void complete_calibration_mass(
+    int32_t average_raw_counts
+)
+{
+    const float net_counts =
+        (float)average_raw_counts -
+        (float)scale_get_offset();
+
+    CONSOLE_PRINT("Net ADC counts: ");
+    console_print_float(
+        net_counts,
+        2U
+    );
+    console_newline();
+
+    /*
+     * Reject a calibration where the applied mass
+     * produced no meaningful signal.
+     */
+    if (fabsf(net_counts) <
+        MINIMUM_CALIBRATION_SIGNAL_COUNTS)
+    {
+        CONSOLE_PRINTLN(
+            "ERROR: Calibration signal is too small."
+        );
+
+        CONSOLE_PRINTLN(
+            "Check that the reference mass is applied."
+        );
+
+        CONSOLE_PRINTLN(
+            "Send 'c' to try again or 'q' to cancel."
+        );
+
+        finish_calibration_sampling_with_error(
+            APP_STATE_CALIBRATION_WAITING_FOR_MASS,
+            OPERATION_INDICATOR_CALIBRATION_MASS
+        );
+
+        console_newline();
+        return;
+    }
+
+    const float new_calibration_factor =
+        net_counts / CALIBRATION_MASS_GRAMS;
+
+    const float previous_calibration_factor =
+        scale_get_calibration_factor();
+
+    CONSOLE_PRINT("Calculated factor: ");
+    console_print_float(
+        new_calibration_factor,
+        6U
+    );
+    CONSOLE_PRINTLN(" counts/g");
+
+    /*
+     * Validate and apply the new factor first.
+     */
+    if (!scale_set_calibration_factor(
+            new_calibration_factor))
+    {
+        CONSOLE_PRINTLN(
+            "ERROR: Calculated calibration "
+            "factor is invalid."
+        );
+
+        finish_calibration_sampling_with_error(
+            APP_STATE_CALIBRATION_WAITING_FOR_MASS,
+            OPERATION_INDICATOR_CALIBRATION_MASS
+        );
+
+        console_newline();
+        return;
+    }
+
+    /*
+     * Save it permanently.
+     */
+    if (!calibration_storage_save(
+            new_calibration_factor))
+    {
+        CONSOLE_PRINTLN(
+            "ERROR: New calibration could "
+            "not be saved."
+        );
+
+        /*
+         * Restore the previous active factor so that
+         * a storage failure does not silently change
+         * the current operating configuration.
+         */
+        if (!scale_set_calibration_factor(
+                previous_calibration_factor))
+        {
+            CONSOLE_PRINTLN(
+                "ERROR: Previous factor could "
+                "not be restored."
+            );
+        }
+
+        measurement_available = false;
+
+        level_indicator_reset();
+
+        start_error_result_pattern(
+            get_idle_application_state(),
+            get_idle_operation_mode()
+        );
+
+        button_suppress_hold_until_release(
+            &tare_button
+        );
+
+        button_suppress_hold_until_release(
+            &calibration_button
+        );
+
+        console_discard_input();
+
+        CONSOLE_PRINTLN(
+            "Calibration cancelled."
+        );
+
+        console_newline();
+        return;
+    }
+
+    measurement_available = false;
+
+    level_indicator_reset();
+
+    start_success_result_pattern(
+        APP_STATE_NORMAL_OPERATION
+    );
+
+    button_suppress_hold_until_release(
+        &tare_button
+    );
+
+    button_suppress_hold_until_release(
+        &calibration_button
+    );
+
+    console_discard_input();
+
+    console_newline();
+    CONSOLE_PRINTLN(
+        "Calibration completed successfully."
+    );
+
+    CONSOLE_PRINT("Active factor: ");
+    console_print_float(
+        scale_get_calibration_factor(),
+        6U
+    );
+    CONSOLE_PRINTLN(" counts/g");
+
+    CONSOLE_PRINTLN(
+        "The factor has been saved to EEPROM."
+    );
+
+    CONSOLE_PRINTLN(
+        "Normal measurement resumed."
+    );
+
+    console_newline();
+}
+
+
+static void update_calibration_mass_sampling(void)
+{
+    if (process_calibration_sampling_input())
+    {
+        return;
+    }
+
+    const scale_sample_collection_status_t status =
+        scale_update_sample_collection();
+
+    if (status == SCALE_SAMPLE_COLLECTION_COMPLETE)
+    {
+        int32_t average_raw_counts = 0;
+
+        if (!scale_take_sample_average(
+                &average_raw_counts))
+        {
+            CONSOLE_PRINTLN(
+                "ERROR: Completed calibration "
+                "average could not be obtained."
+            );
+
+            CONSOLE_PRINTLN(
+                "Keep the mass in place and confirm again."
+            );
+
+            finish_calibration_sampling_with_error(
+                APP_STATE_CALIBRATION_WAITING_FOR_MASS,
+                OPERATION_INDICATOR_CALIBRATION_MASS
+            );
+
+            console_newline();
+            return;
+        }
+
+        complete_calibration_mass(
+            average_raw_counts
+        );
+        return;
+    }
+
+    if (status == SCALE_SAMPLE_COLLECTION_ERROR)
+    {
+        CONSOLE_PRINTLN(
+            "ERROR: Calibration samples "
+            "could not be read."
+        );
+
+        CONSOLE_PRINTLN(
+            "Keep the mass in place and confirm again."
+        );
+
+        finish_calibration_sampling_with_error(
+            APP_STATE_CALIBRATION_WAITING_FOR_MASS,
+            OPERATION_INDICATOR_CALIBRATION_MASS
+        );
+
+        console_newline();
+        return;
+    }
+
+    if (status != SCALE_SAMPLE_COLLECTION_IN_PROGRESS)
+    {
+        CONSOLE_PRINTLN(
+            "ERROR: Invalid calibration "
+            "sample collection state."
+        );
+
+        finish_calibration_sampling_with_error(
+            APP_STATE_CALIBRATION_WAITING_FOR_MASS,
+            OPERATION_INDICATOR_CALIBRATION_MASS
+        );
+
+        console_newline();
+        return;
+    }
+
+    const uint32_t now = hal_time_millis();
+
+    if ((uint32_t)(now - operation_started_ms) <
+        SCALE_SAMPLE_COLLECTION_TIMEOUT_MS)
+    {
+        return;
+    }
+
+    CONSOLE_PRINTLN(
+        "ERROR: Calibration sample collection timed out."
+    );
+
+    CONSOLE_PRINTLN(
+        "Keep the mass in place and confirm again."
+    );
+
+    finish_calibration_sampling_with_error(
+        APP_STATE_CALIBRATION_WAITING_FOR_MASS,
+        OPERATION_INDICATOR_CALIBRATION_MASS
+    );
+
+    console_newline();
+}
+
+
+static void process_calibration_confirmation(void)
+{
+    switch (app_state)
+    {
+        case APP_STATE_TARE_REQUIRED:
+        case APP_STATE_NORMAL_OPERATION:
+            start_calibration();
+            break;
+
+        case APP_STATE_CALIBRATION_WAITING_FOR_ZERO:
+            start_calibration_zero_sampling();
+            break;
+
+        case APP_STATE_CALIBRATION_WAITING_FOR_MASS:
+            start_calibration_mass_sampling();
+            break;
+
+        default:
+            CONSOLE_PRINTLN(
+                "Calibration confirmation is unavailable "
+                "in the current state."
+            );
+
+            break;
+    }
+}
+
+
+static void process_calibration_button(void)
+{
+    /*
+     * While calibration is active, every ordinary
+     * press confirms the current calibration step.
+     */
+    if (calibration_is_active())
+    {
+        if (button_was_pressed(
+                &calibration_button))
+        {
+            process_calibration_confirmation();
+        }
+
+        return;
+    }
+
+    /*
+     * During normal operation, a long press is required
+     * to start the calibration workflow.
+     */
+    if (button_was_held(
+            &calibration_button,
+            CALIBRATION_START_HOLD_MS))
+    {
+        process_calibration_confirmation();
+    }
+}
+
+
+static void process_console_commands(void)
+{
+    if (!console_input_available())
+    {
+        return;
+    }
+
+    char command = '\0';
+
+    if (!console_read_char(&command))
+    {
+        return;
+    }
+
+    console_discard_input();
+
+    switch (command)
+    {
+        case 'c':
+        case 'C':
+            process_calibration_confirmation();
+            break;
+
+        case 'q':
+        case 'Q':
+            cancel_calibration();
+            break;
+
+        case 't':
+        case 'T':
+
+            if (calibration_is_active())
+            {
+                CONSOLE_PRINTLN(
+                    "Tare is unavailable during calibration."
+                );
+            }
+            else
+            {
+                start_tare();
+            }
+
+            break;
+
+        case 's':
+        case 'S':
+
+            if (calibration_is_active())
+            {
+                CONSOLE_PRINTLN(
+                    "Manual save is unavailable "
+                    "during calibration."
+                );
+            }
+            else
+            {
+                save_current_calibration();
+            }
+
+            break;
+
+        case 'x':
+        case 'X':
+
+            if (calibration_is_active())
+            {
+                CONSOLE_PRINTLN(
+                    "Stored calibration cannot be cleared "
+                    "during calibration."
+                );
+            }
+            else
+            {
+                clear_stored_calibration();
+            }
+
+            break;
+
+        case 'z':
+        case 'Z':
+
+            if (calibration_is_active())
+            {
+                CONSOLE_PRINTLN(
+                    "Stored tare cannot be cleared "
+                    "during calibration."
+                );
+            }
+            else
+            {
+                clear_stored_tare();
+            }
+
+            break;
+
+        default:
+            CONSOLE_PRINTLN("Unknown command.");
+            CONSOLE_PRINTLN("Available commands:");
+            CONSOLE_PRINTLN("  t = tare");
+            CONSOLE_PRINTLN("  c = start/confirm calibration");
+            CONSOLE_PRINTLN(
+                "  q = cancel current tare/calibration"
+            );
+            CONSOLE_PRINTLN("  s = save active calibration");
+            CONSOLE_PRINTLN("  x = clear stored calibration");
+            CONSOLE_PRINTLN("  z = clear stored tare");
+            break;
+    }
+}
+
+
+static void update_weight_measurement(void)
+{
+    float weight_grams = 0.0F;
+
+    if (!scale_try_read_weight(&weight_grams))
+    {
+        return;
+    }
+
+    latest_weight_grams = weight_grams;
+    measurement_available = true;
+
+    level_indicator_update(latest_weight_grams);
+}
+
+
+static void print_weight_periodically(void)
+{
+    const uint32_t now = hal_time_millis();
+
+    if ((now - last_print_ms) < PRINT_PERIOD_MS)
+    {
+        return;
+    }
+
+    last_print_ms = now;
+
+    if (!measurement_available)
+    {
+        CONSOLE_PRINTLN(
+            "Waiting for weight measurement..."
+        );
+        return;
+    }
+
+    CONSOLE_PRINT("Weight: ");
+    console_print_float(
+        latest_weight_grams,
+        2U
+    );
+    CONSOLE_PRINT(" g | Level: ");
+    console_println(
+        level_indicator_get_state_name()
+    );
+}
+
+
+static void print_runtime_information(void)
+{
+    console_newline();
+    CONSOLE_PRINTLN("Controls:");
+    CONSOLE_PRINTLN(
+        "  Hold button on D4 for 3 s = tare"
+    );
+    CONSOLE_PRINTLN(
+        "  Serial command 't'    = tare"
+    );
+    CONSOLE_PRINTLN(
+        "  Serial command 's'    = save calibration"
+    );
+    CONSOLE_PRINTLN(
+        "  Serial command 'x'    = clear calibration"
+    );
+    CONSOLE_PRINTLN(
+        "  Serial command 'z'    = clear tare"
+    );
+    CONSOLE_PRINTLN(
+        "  Serial command 'c'    = calibrate/confirm"
+    );
+
+    CONSOLE_PRINTLN(
+        "  Serial command 'q'    = cancel current tare/calibration"
+    );
+
+    CONSOLE_PRINTLN(
+        " Hold button on D8 for 3 s = start calibration"
+    );
+
+    CONSOLE_PRINTLN(
+        " Press button on D8 = confirm calibration step"
+    );
+
+    CONSOLE_PRINTLN("LED operation status:");
+
+    CONSOLE_PRINTLN(
+        " All LEDs on = tare in progress"
+    );
+
+    CONSOLE_PRINTLN(
+        " All LEDs blinking slowly = tare required"
+    );
+
+    CONSOLE_PRINTLN(
+        " LOW blinking = waiting for empty platform"
+    );
+
+    CONSOLE_PRINTLN(
+        " MEDIUM blinking = waiting for reference mass"
+    );
+
+    CONSOLE_PRINTLN(
+        " HIGH blinking = reset-required fault"
+    );
+
+    console_newline();
+    CONSOLE_PRINTLN("Provisional levels:");
+
+    CONSOLE_PRINTLN(
+        " VERY_LOW: below 100 g, LOW LED blinking"
+    );
+
+    CONSOLE_PRINTLN(
+        " LOW: 100 to 500 g, LOW LED steady"
+    );
+
+    CONSOLE_PRINTLN(
+        " MEDIUM: 500 to 1000 g"
+    );
+
+    CONSOLE_PRINTLN(
+        " HIGH: above 1000 g"
+    );
+}
+
+
+static void consume_busy_buttons(void)
+{
+    /*
+     * Sample both debouncers, but never let a press that
+     * began in this state become a later hold event.
+     *
+     * Suppression is unconditional so a button already
+     * held during initialization is covered as well.
+     */
+    (void)button_was_pressed(&tare_button);
+    (void)button_was_pressed(&calibration_button);
+
+    button_suppress_hold_until_release(
+        &tare_button
+    );
+
+    button_suppress_hold_until_release(
+        &calibration_button
+    );
+}
+
+
+static void process_startup_input(void)
+{
+    consume_busy_buttons();
+
+    if (!console_input_available())
+    {
+        return;
+    }
+
+    char ignored_command = '\0';
+    const bool command_read =
+        console_read_char(&ignored_command);
+
+    console_discard_input();
+
+    if (command_read)
+    {
+        CONSOLE_PRINTLN(
+            "Startup is not complete."
+        );
+    }
+}
+
+
+static void process_fault_input(void)
+{
+    consume_busy_buttons();
+
+    if (!console_input_available())
+    {
+        return;
+    }
+
+    char ignored_command = '\0';
+    const bool command_read =
+        console_read_char(&ignored_command);
+
+    console_discard_input();
+
+    if (command_read)
+    {
+        CONSOLE_PRINTLN(
+            "FAULT: Reset required."
+        );
+    }
+}
+
+
+static void process_result_pattern(void)
+{
+    /*
+     * The result indication owns the shared LEDs and the
+     * application state until completion. Sample both
+     * buttons on every iteration and prevent any press
+     * begun here from becoming a later hold action.
+     */
+    consume_busy_buttons();
+
+    if (console_input_available())
+    {
+        char ignored_command = '\0';
+        const bool command_read =
+            console_read_char(&ignored_command);
+
+        console_discard_input();
+
+        if (command_read)
+        {
+            CONSOLE_PRINTLN(
+                "Result indication is active."
+            );
+        }
+    }
+
+    if (operation_indicator_is_temporary_active())
+    {
+        return;
+    }
+
+    /*
+     * Reserve this whole iteration for leaving the busy
+     * state. Normal work begins on the next app_update(),
+     * so input sampled at the completion boundary cannot
+     * be reinterpreted under the restored state.
+     */
+    app_state = state_after_result;
+}
+
+
+static void load_startup_configuration(void)
+{
+    float calibration_factor =
+        DEFAULT_CALIBRATION_FACTOR;
+
+    const bool stored_calibration_loaded =
+        calibration_storage_load(
+            &calibration_factor
+        );
+
+    if (stored_calibration_loaded)
+    {
+        CONSOLE_PRINTLN(
+            "Stored calibration loaded from EEPROM."
+        );
+    }
+    else
+    {
+        CONSOLE_PRINTLN(
+            "No valid stored calibration found."
+        );
+
+        CONSOLE_PRINTLN(
+            "Using default calibration factor."
+        );
+    }
+
+    if (!scale_set_calibration_factor(
+            calibration_factor))
+    {
+        CONSOLE_PRINTLN(
+            "ERROR: Invalid calibration factor."
+        );
+
+        enter_fault_state();
+        return;
+    }
+
+    CONSOLE_PRINT("Calibration factor: ");
+    console_print_float(
+        scale_get_calibration_factor(),
+        6U
+    );
+    CONSOLE_PRINTLN(" counts/g");
+
+    int32_t stored_tare_offset = 0;
+
+    if (tare_storage_load(
+            &stored_tare_offset))
+    {
+        scale_set_offset(
+            stored_tare_offset
+        );
+
+        /*
+         * Do not carry input received during the bounded
+         * configuration step into normal operation.
+         */
+        consume_busy_buttons();
+        console_discard_input();
+
+        tare_available = true;
+        app_state = APP_STATE_NORMAL_OPERATION;
+
+        operation_indicator_clear();
+
+        CONSOLE_PRINT("Stored tare offset loaded: ");
+        console_print_int32(
+            scale_get_offset()
+        );
+        console_newline();
+
+        CONSOLE_PRINTLN(
+            "Normal measurement started."
+        );
+    }
+    else
+    {
+        /*
+         * Do not reinterpret startup input as a tare or
+         * calibration request after this transition.
+         */
+        consume_busy_buttons();
+        console_discard_input();
+
+        tare_available = false;
+        app_state = APP_STATE_TARE_REQUIRED;
+
+        measurement_available = false;
+        level_indicator_reset();
+
+        operation_indicator_set_mode(
+            OPERATION_INDICATOR_TARE_REQUIRED
+        );
+
+        CONSOLE_PRINTLN(
+            "No valid tare offset is stored."
+        );
+
+        CONSOLE_PRINTLN(
+            "Normal level indication is disabled."
+        );
+
+        CONSOLE_PRINTLN(
+            "Place the empty container on the platform."
+        );
+
+        CONSOLE_PRINTLN(
+            "Hold TARE for 3 seconds or send 't' to establish zero."
+        );
+    }
+
+    print_runtime_information();
+}
+
+
+static void update_startup_wait_for_scale(void)
+{
+    process_startup_input();
+
+    if (scale_is_ready())
+    {
+        app_state =
+            APP_STATE_STARTUP_LOAD_CONFIGURATION;
+
+        return;
+    }
+
+    const uint32_t now = hal_time_millis();
+
+    if ((uint32_t)(now - operation_started_ms) <
+        SCALE_STARTUP_TIMEOUT_MS)
+    {
+        return;
+    }
+
+    CONSOLE_PRINTLN(
+        "ERROR: HX711 startup timed out."
+    );
+
+    enter_fault_state();
+}
+
+
+static bool process_cooperative_base_state(void)
+{
+    switch (app_state)
+    {
+        case APP_STATE_STARTUP_WAIT_FOR_SCALE:
+            update_startup_wait_for_scale();
+            return true;
+
+        case APP_STATE_STARTUP_LOAD_CONFIGURATION:
+            process_startup_input();
+            load_startup_configuration();
+            return true;
+
+        case APP_STATE_FAULT:
+            process_fault_input();
+            return true;
+
+        case APP_STATE_TARE_SAMPLING:
+            update_tare_sampling();
+            return true;
+
+        case APP_STATE_CALIBRATION_ZERO_SAMPLING:
+            update_calibration_zero_sampling();
+            return true;
+
+        case APP_STATE_CALIBRATION_MASS_SAMPLING:
+            update_calibration_mass_sampling();
+            return true;
+
+        case APP_STATE_RESULT_PATTERN:
+            process_result_pattern();
+            return true;
+
+        case APP_STATE_TARE_REQUIRED:
+        case APP_STATE_NORMAL_OPERATION:
+        case APP_STATE_CALIBRATION_WAITING_FOR_ZERO:
+        case APP_STATE_CALIBRATION_WAITING_FOR_MASS:
+            return false;
+
+        default:
+            CONSOLE_PRINTLN(
+                "ERROR: Invalid application state."
+            );
+
+            enter_fault_state();
+            return true;
+    }
+}
+
+
+void app_init(void)
+{
+    /*
+     * Initialize the active time backend before any
+     * module reads the project millisecond counter.
+     */
+    hal_time_init();
+
+    console_init(CONSOLE_BAUD_RATE);
+
+    button_init(
+        &tare_button,
+        TARE_BUTTON_PIN,
+        BUTTON_DEBOUNCE_MS
+    );
+    button_init(
+        &calibration_button,
+        CALIBRATION_BUTTON_PIN,
+        BUTTON_DEBOUNCE_MS
+    );
+
+    indicator_leds_init();
+    level_indicator_init();
+    operation_indicator_init();
+
+    latest_weight_grams = 0.0F;
+    measurement_available = false;
+    tare_available = false;
+
+    last_print_ms = 0UL;
+    operation_started_ms = hal_time_millis();
+
+    tare_return_state =
+        APP_STATE_TARE_REQUIRED;
+
+    state_after_result =
+        APP_STATE_TARE_REQUIRED;
+
+    app_state = APP_STATE_STARTUP_WAIT_FOR_SCALE;
+
+    console_newline();
+    CONSOLE_PRINTLN(
+        "=== Load cell level indicator ==="
+    );
+
+    if (!scale_init())
+    {
+        CONSOLE_PRINTLN(
+            "ERROR: HX711 initialization failed."
+        );
+
+        enter_fault_state();
+        return;
+    }
+
+    operation_started_ms = hal_time_millis();
+
+    CONSOLE_PRINTLN(
+        "Waiting for the first HX711 conversion..."
+    );
+}
+
+
+void app_update(void)
+{
+    /*
+     * Update the current visual pattern first.
+     */
+    operation_indicator_update();
+
+    /*
+     * Startup and fault handling keep the superloop
+     * cooperative but do not permit operational work.
+     */
+    if (process_cooperative_base_state())
+    {
+        return;
+    }
+
+    process_console_commands();
+
+    /*
+     * A serial command may have started an incremental
+     * tare or calibration collection in this iteration.
+     */
+    if ((app_state == APP_STATE_TARE_SAMPLING) ||
+        (app_state ==
+            APP_STATE_CALIBRATION_ZERO_SAMPLING) ||
+        (app_state ==
+            APP_STATE_CALIBRATION_MASS_SAMPLING) ||
+        (app_state == APP_STATE_RESULT_PATTERN))
+    {
+        return;
+    }
+
+    /*
+     * During calibration, D4 changes its role:
+     *
+     * normal operation → tare
+     * calibration      → cancel
+     */
+    if (calibration_is_active())
+    {
+        if (button_was_pressed(&tare_button))
+        {
+            /*
+             * The press cancels calibration immediately.
+             * It must not later become a three-second
+             * tare event if the user keeps holding D4.
+             */
+            button_suppress_hold_until_release(
+                &tare_button
+            );
+
+            cancel_calibration();
+            return;
+        }
+
+        process_calibration_button();
+        return;
+    }
+
+    /*
+     * Outside calibration, a long press of D8 may start
+     * the calibration workflow.
+     */
+    process_calibration_button();
+
+    if (calibration_is_active())
+    {
+        return;
+    }
+
+    /*
+     * Outside calibration, a deliberate long press is
+     * required before the physical TARE button can
+     * redefine the operational zero.
+     *
+     * Short presses are intentionally ignored.
+     * The serial 't' command remains an immediate
+     * service operation.
+     */
+    if (button_was_held(
+            &tare_button,
+            TARE_START_HOLD_MS))
+    {
+        start_tare();
+
+        if (app_state == APP_STATE_RESULT_PATTERN)
+        {
+            return;
+        }
+
+        if (app_state == APP_STATE_TARE_SAMPLING)
+        {
+            return;
+        }
+    }
+
+    if (!tare_available)
+    {
+        measurement_available = false;
+        return;
+    }
+
+    update_weight_measurement();
+
+    /*
+    * Update normal level visual effects.
+    *
+    * This point is only reached when no calibration or
+    * temporary operation pattern owns the LEDs.
+    */
+    level_indicator_update_visual();
+
+    print_weight_periodically();
+}

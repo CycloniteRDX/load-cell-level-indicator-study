@@ -50,19 +50,6 @@ Cada lección debería explicar:
 El código podrá incluir comentarios educativos muy detallados, pero deberá
 conservar claramente la relación con la versión original.
 
-## Código anotado
-
-Las carpetas `annotated-source/` contienen copias pedagógicas derivadas de
-commits o tags concretos del repositorio de producción.
-
-Estas copias añaden comentarios detallados y pueden aplanar los archivos
-originalmente separados entre `src/` e `include/`. Su finalidad principal es
-facilitar la lectura y la comparación, no sustituir al árbol PlatformIO
-original.
-
-Para compilar, ejecutar tests o validar una versión debe recuperarse la
-referencia exacta indicada por la lección en el repositorio de producción.
-
 ## Plan de lecciones
 
 El roadmap completo y sus criterios se explican en
@@ -72,7 +59,7 @@ La progresión estable actual es:
 
 | Lección | Referencia principal | Tema |
 | ---: | --- | --- |
-| [00](lessons/00-project-overview/README.md) | Historial hasta `v1.1` | Visión global y método |
+| [00](lessons/00-project-overview/README.md) | Historial hasta `v1.2` | Visión global y método |
 | [01](lessons/01-initial-platformio-project/README.md) | `e509f93` | Proyecto inicial con PlatformIO |
 | [02](lessons/02-minimal-functional/README.md) | `v0.1-minimal-functional` | Producto mínimo |
 | [03](lessons/03-modular-architecture/README.md) | `v0.2-structured-bogde` | Arquitectura modular |
@@ -92,15 +79,32 @@ La progresión estable actual es:
 | [17](lessons/17-bare-metal-entrypoint/README.md) | `v0.16-direct-avr-entrypoint` | Punto de entrada bare-metal |
 | [18](lessons/18-functional-prototype/README.md) | `v1.0-functional-prototype` | Integración del prototipo |
 | [19](lessons/19-safe-startup-tare/README.md) | `v1.1-safe-startup-tare` | Arranque y tara seguros |
+| [20](lessons/20-non-blocking-application/README.md) | `v1.2-non-blocking-application` | Aplicación cooperativa |
 
-## Índice de referencia
+## Temas de referencia
 
-[`reference/README.md`](reference/README.md) permite localizar conceptos
-transversales como punteros, `static`, `volatile`, registros AVR, interrupciones,
-CRC, pruebas, HAL, máquinas de estados y ring buffers.
+La carpeta `reference/` reunirá explicaciones reutilizables sobre:
 
-Las explicaciones completas permanecen en las lecciones donde esos conceptos
-aparecen dentro del firmware real.
+- Variables y duración de almacenamiento.
+- `static`.
+- `volatile`.
+- Punteros.
+- Arrays.
+- `struct` y `enum`.
+- Cabeceras y unidades de traducción.
+- Linkage interno y externo.
+- Interoperabilidad entre C y C++.
+- Máscaras de bits.
+- Registros AVR.
+- Interrupciones.
+- Acceso atómico.
+- Flash, SRAM y EEPROM.
+- CRC.
+- Debounce.
+- Histéresis.
+- Máquinas de estados.
+- Ring buffers.
+- Drivers, HAL y aplicación.
 
 ## Estado actual
 
@@ -125,6 +129,7 @@ Lección 16 desarrollada.
 Lección 17 desarrollada.
 Lección 18 desarrollada.
 Lección 19 desarrollada.
-Última referencia desarrollada: v1.1-safe-startup-tare.
-Siguiente hito previsto en producción: v1.2-non-blocking-application.
+Lección 20 desarrollada.
+Última referencia desarrollada: v1.2-non-blocking-application.
+Siguiente hito previsto en producción: v1.3-fault-recovery-and-watchdog.
 ```

@@ -1,12 +1,11 @@
 # Lecciones
 
-Esta carpeta contiene el estudio progresivo del proyecto desde el primer commit
-de PlatformIO hasta `v1.1-safe-startup-tare`.
+Esta carpeta contendrá el estudio progresivo del proyecto.
 
-Las lecciones 00–19 están desarrolladas y siguen la evolución histórica del
-repositorio de producción.
+Cada lección se añadirá cuando empiece a desarrollarse. No se copiarán todas las
+versiones del firmware de una sola vez.
 
-Recorrido disponible:
+Roadmap previsto:
 
 ```text
 00-project-overview
@@ -29,9 +28,10 @@ Recorrido disponible:
 17-bare-metal-entrypoint
 18-functional-prototype
 19-safe-startup-tare
+20-non-blocking-application
 ```
 
-Cada lección contiene, cuando corresponde:
+Cada lección podrá contener:
 
 ```text
 README.md
@@ -51,7 +51,7 @@ en [`00-project-overview/README.md`](00-project-overview/README.md).
 
 | Lección | Referencia | Estado |
 | ---: | --- | --- |
-| [00 — Visión global](00-project-overview/README.md) | Historial hasta `v1.1` | Desarrollada |
+| [00 — Visión global](00-project-overview/README.md) | Historial hasta `v1.2` | Desarrollada |
 | [01 — Proyecto inicial con PlatformIO](01-initial-platformio-project/README.md) | `e509f93` | Desarrollada |
 | [02 — Producto mínimo](02-minimal-functional/README.md) | `v0.1-minimal-functional` | Desarrollada |
 | [03 — Arquitectura modular](03-modular-architecture/README.md) | `v0.2-structured-bogde` | Desarrollada |
@@ -71,31 +71,22 @@ en [`00-project-overview/README.md`](00-project-overview/README.md).
 | [17 — Punto de entrada AVR bare-metal](17-bare-metal-entrypoint/README.md) | `v0.16-direct-avr-entrypoint` | Desarrollada |
 | [18 — Integración del prototipo funcional](18-functional-prototype/README.md) | `v1.0-functional-prototype` | Desarrollada |
 | [19 — Tara segura al arrancar](19-safe-startup-tare/README.md) | `v1.1-safe-startup-tare` | Desarrollada |
+| [20 — Aplicación cooperativa](20-non-blocking-application/README.md) | `v1.2-non-blocking-application` | Desarrollada |
 
 La última etapa desarrollada es:
 
 ```text
-19-safe-startup-tare
+20-non-blocking-application
 ```
 
 Comienza en:
 
 ```text
-5028d3f — docs: add post-v1 continuation roadmap
+1c42e7e — docs: synchronize roadmap and validation status
 ```
 
 y termina en:
 
 ```text
-v1.1-safe-startup-tare
+v1.2-non-blocking-application
 ```
-
-## Próxima ampliación
-
-No existe todavía una Lección 20 estable.
-
-El siguiente hito previsto en producción es
-`v1.2-non-blocking-application`. Solo se ampliará el roadmap educativo cuando
-ese trabajo esté implementado, probado, integrado y etiquetado en el
-repositorio de producción.
-
