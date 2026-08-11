@@ -51,7 +51,7 @@ en [`00-project-overview/README.md`](00-project-overview/README.md).
 
 | Lección | Referencia | Estado |
 | ---: | --- | --- |
-| [00 — Visión global](00-project-overview/README.md) | Historial hasta `v1.2` | Desarrollada |
+| [00 — Visión global](00-project-overview/README.md) | Historial hasta `v1.3` | Desarrollada |
 | [01 — Proyecto inicial con PlatformIO](01-initial-platformio-project/README.md) | `e509f93` | Desarrollada |
 | [02 — Producto mínimo](02-minimal-functional/README.md) | `v0.1-minimal-functional` | Desarrollada |
 | [03 — Arquitectura modular](03-modular-architecture/README.md) | `v0.2-structured-bogde` | Desarrollada |
@@ -72,21 +72,22 @@ en [`00-project-overview/README.md`](00-project-overview/README.md).
 | [18 — Integración del prototipo funcional](18-functional-prototype/README.md) | `v1.0-functional-prototype` | Desarrollada |
 | [19 — Tara segura al arrancar](19-safe-startup-tare/README.md) | `v1.1-safe-startup-tare` | Desarrollada |
 | [20 — Aplicación cooperativa](20-non-blocking-application/README.md) | `v1.2-non-blocking-application` | Desarrollada |
+| [21 — Recuperación y watchdog](21-fault-recovery-watchdog/README.md) | `v1.3-fault-recovery-and-watchdog` | Desarrollada |
 
 La última etapa desarrollada es:
 
 ```text
-20-non-blocking-application
+21-fault-recovery-watchdog
 ```
 
 Comienza en:
 
 ```text
-1c42e7e — docs: synchronize roadmap and validation status
+1b91d9f — docs: correct v1.2 validation record
 ```
 
 y termina en:
 
 ```text
-v1.2-non-blocking-application
+v1.3-fault-recovery-and-watchdog
 ```

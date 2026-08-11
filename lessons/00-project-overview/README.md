@@ -4542,7 +4542,47 @@ pasaron.
 Una corrección documental posterior quedó en `1b91d9f` sin mover el tag. Esto
 separa el objeto liberado de una rectificación honesta de su registro.
 
-### 5.31 La hoja de ruta inicial no fue una profecía
+### 5.31 `v1.3-fault-recovery-and-watchdog`
+
+La aplicación cooperativa de `v1.2` podía seguir avanzando mientras esperaba
+al HX711, pero todavía no distinguía causas, no intentaba recuperar el sensor y
+no podía reiniciar el ATmega328P si el propio flujo principal dejaba de
+completar iteraciones.
+
+`v1.3` añadió:
+
+- códigos de fallo estables y políticas explícitas;
+- lectura de `scale` con `NO_DATA`, `VALUE` y `ERROR`;
+- supervisión de readiness durante operación normal;
+- backoff, power cycle y espera cooperativa de recuperación;
+- tres intentos antes del fallo terminal;
+- descarte de entradas durante recovery;
+- clasificación rica de carga EEPROM;
+- watchdog AVR alimentado después de `app_update()`;
+- builds exclusivos para provocar un bloqueo deliberado.
+
+También documentó como ejercicio educativo A/B y wear leveling, sin
+incorporarlos al firmware de producción.
+
+### 5.32 Validación de `v1.3`
+
+La release terminó en:
+
+```text
+v1.3-fault-recovery-and-watchdog
+1c7f66b — merge: integrate fault recovery and watchdog
+```
+
+Pasaron `307/307` tests en `13/13` suites. La validación física comprobó el
+watchdog en ambos entry points, el pull-up externo de 10 kΩ, al menos 16 power
+cycles automáticos, `PD_SCK` durante `82.49783 us`, interrupciones de tara y
+calibración, supresión de botones y descarte UART.
+
+El bootloader del Nano no conservó una causa de reset compatible hasta la
+aplicación. El reset por watchdog sí quedó demostrado por su intervalo físico;
+la causa visible quedó honestamente registrada como `unknown`.
+
+### 5.33 La hoja de ruta inicial no fue una profecía
 
 Al principio se imaginó una secuencia aproximada:
 
@@ -4583,7 +4623,7 @@ lo que finalmente hicimos y validamos
 
 Una buena planificación debe poder adaptarse cuando el prototipo revela necesidades nuevas.
 
-### 5.32 Cuatro grandes fases del proyecto
+### 5.34 Cuatro grandes fases del proyecto
 
 Aunque existan muchos commits y tags, la evolución puede dividirse en cuatro fases principales.
 
@@ -4592,7 +4632,7 @@ Aunque existan muchos commits y tags, la evolución puede dividirse en cuatro fa
 | Producto funcional | `v0.1–v0.4` | ¿Qué debe hacer el sistema? |
 | Control de las dependencias | `v0.5–v0.6` | ¿Quién controla el HX711 y el hardware? |
 | Verificación y bare-metal | `v0.7–v1.0` | ¿Podemos probarlo y ejecutarlo sin Arduino? |
-| Corrección de campo | `v1.1` | ¿Se comporta correctamente ante un reinicio real? |
+| Seguridad y tolerancia a fallos | `v1.1–v1.3` | ¿Arranca, responde y se recupera de forma segura? |
 
 También puede verse como una reducción progresiva de riesgos:
 
@@ -4607,8 +4647,10 @@ También puede verse como una reducción progresiva de riesgos:
 | Los cambios pueden romper lógica existente | Pruebas nativas |
 | El firmware sigue dependiendo del core Arduino | Sustitución progresiva por AVR directo |
 | El arranque puede hacer una tara incorrecta | `v1.1-safe-startup-tare` |
+| El muestreo puede retener el superloop | `v1.2-non-blocking-application` |
+| El sensor o el flujo principal pueden fallar | `v1.3-fault-recovery-and-watchdog` |
 
-### 5.33 Lo que permaneció estable
+### 5.35 Lo que permaneció estable
 
 Aunque la implementación cambió profundamente, el recorrido principal de los datos permaneció reconocible:
 
@@ -4653,7 +4695,7 @@ setup()/loop()
 
 Esta estabilidad demuestra el valor de las fronteras creadas en `v0.2`.
 
-### 5.34 No hubo una reescritura completa
+### 5.36 No hubo una reescritura completa
 
 El proyecto no pasó de Arduino a bare-metal mediante una reescritura total.
 
@@ -4691,7 +4733,7 @@ Esta idea es aplicable a otros sistemas embebidos:
 
 No es necesario rehacer todo el firmware si las responsabilidades están bien separadas.
 
-### 5.35 El proyecto creció en dos direcciones
+### 5.37 El proyecto creció en dos direcciones
 
 La evolución no consistió solamente en añadir funciones.
 
@@ -4739,7 +4781,7 @@ verificable y modificable?
 
 Ambas clases de evolución son necesarias.
 
-### 5.36 Por qué estudiaremos primero las versiones antiguas
+### 5.38 Por qué estudiaremos primero las versiones antiguas
 
 La versión más reciente es la más completa, pero no es necesariamente el mejor punto para aprender.
 
@@ -4775,6 +4817,7 @@ primer commit
 → v1.0
 → v1.1
 → v1.2
+→ v1.3
 ```
 
 Cada versión introduce una cantidad limitada de ideas nuevas.
@@ -4788,7 +4831,7 @@ Esto permite preguntar en cada etapa:
 5. ¿Qué permaneció igual?
 6. ¿Cómo se comprobó el resultado?
 
-### 5.37 Resumen de la evolución
+### 5.39 Resumen de la evolución
 
 La historia completa puede condensarse así:
 
@@ -4830,6 +4873,9 @@ v1.1-safe-startup-tare
 
 v1.2-non-blocking-application
     conservar respuesta del superloop durante startup, tara y calibración
+
+v1.3-fault-recovery-and-watchdog
+    clasificar fallos, recuperar el HX711 y supervisar el flujo principal
 ```
 
 La lección principal no es solamente que el proyecto terminó utilizando AVR directo.
@@ -4848,7 +4894,7 @@ construir algo pequeño
 
 El resultado final contiene muchas más capas que la primera versión, pero cada una apareció porque resolvía un problema concreto.
 
-### 5.38 Comprobación del apartado
+### 5.40 Comprobación del apartado
 
 Deberíamos poder:
 
@@ -4861,7 +4907,9 @@ Deberíamos poder:
 7. Explicar cómo se sustituyó Arduino progresivamente.
 8. Describir qué significa bare-metal en este proyecto.
 9. Explicar el fallo de la tara automática al arrancar con contenido.
-10. Identificar `v1.0-functional-prototype` como el tag real del primer prototipo completo y `v1.1-safe-startup-tare` como la corrección de campo posterior.
+10. Identificar `v1.0-functional-prototype` como el primer prototipo completo,
+    `v1.1` como corrección de arranque, `v1.2` como rediseño cooperativo y
+    `v1.3` como tolerancia a fallos y watchdog.
 
 El apartado 5 queda así terminado. El siguiente será `6. Repositorio de producción y repositorio de estudio`, donde explicaremos por qué mantenemos ambos repositorios, qué función cumple cada uno y por qué no conviene convertir directamente el historial de producción en material didáctico.
 
@@ -6335,6 +6383,7 @@ Esta forma de diagnóstico es transferible al mezclador de leche, LoRa, STM32, E
 | `v1.0` | Integración y release |
 | `v1.1` | Política segura, CRC, layout EEPROM y recuperación |
 | `v1.2` | Cooperación, split-phase, deadlines y tests integrales de aplicación |
+| `v1.3` | Códigos de fallo, recovery acotado, watchdog y clasificación persistente |
 
 ### 8.27 Comprobación del apartado
 
@@ -6393,7 +6442,7 @@ No empezaremos directamente por `v0.2` ni por el firmware final.
 Referencia principal:
 
 ```text
-historial completo hasta v1.2-non-blocking-application
+historial completo hasta v1.3-fault-recovery-and-watchdog
 ```
 
 Objetivos:
@@ -6861,13 +6910,36 @@ Estudiaremos:
 - Supresión de pulsaciones a través del debounce.
 - Tests integrales con fakes y validación física.
 
+Esta lección prepara la supervisión de fallos sin abandonar el modelo
+cooperativo.
+
+#### Lección 21 — Recuperación de fallos y watchdog
+
+Referencia:
+
+```text
+v1.3-fault-recovery-and-watchdog
+```
+
+Estudiaremos:
+
+- detección, código, política, recovery y fallo terminal;
+- lectura triestado y readiness deadline;
+- backoff, power cycle y tres intentos;
+- conservación de commits de tara y calibración;
+- entradas e indicadores durante recovery;
+- clasificación de registros persistentes;
+- `.init3`, `.noinit`, `MCUSR` y watchdog;
+- validación nativa, build, osciloscopio y hardware;
+- A/B y wear leveling como laboratorio educativo separado.
+
 Esta lección cierra el recorrido del firmware estable actual.
 
 ### 9.9 Vista completa
 
 | Lección | Referencia final | Tema central |
 | ---: | --- | --- |
-| 00 | `v1.2` como mapa | Visión global |
+| 00 | `v1.3` como mapa | Visión global |
 | 01 | `e509f93` | PlatformIO y primer programa |
 | 02 | `v0.1` | Producto mínimo |
 | 03 | `v0.2` | Módulos |
@@ -6888,6 +6960,7 @@ Esta lección cierra el recorrido del firmware estable actual.
 | 18 | `v1.0` | Integración |
 | 19 | `v1.1` | Arranque seguro |
 | 20 | `v1.2` | Aplicación cooperativa |
+| 21 | `v1.3` | Recuperación y watchdog |
 
 Los nombres cortos de esta tabla son orientativos. En cada lección se registrará el tag completo.
 
@@ -6956,9 +7029,11 @@ a hacer parpadear físicamente el LED del Nano?
 
 ### 9.13 Qué no forma parte todavía del roadmap de estudio estable
 
-El repositorio de producción propone trabajos futuros, como diagnóstico ampliado, watchdog, filtrado y LoRa.
+El repositorio de producción propone trabajos futuros, como robustez de
+medida, configuración de campo, alimentación, mecánica, nuevos ADC y LoRa.
 
-No los convertiremos aún en lecciones históricas porque todavía no forman parte de un tag estable posterior a `v1.2`.
+No los convertiremos aún en lecciones históricas porque todavía no forman parte
+de un tag estable posterior a `v1.3`.
 
 Cuando exista una versión implementada y validada:
 
@@ -6980,7 +7055,7 @@ Deberíamos poder:
 4. Distinguir las fases de producto, arquitectura, dependencias, pruebas, AVR e integración.
 5. Ubicar cada tag estable dentro de una lección.
 6. Explicar cómo se tratarán commits documentales, merges y reverts.
-7. Justificar por qué el roadmap termina actualmente en `v1.2`.
+7. Justificar por qué el roadmap termina actualmente en `v1.3`.
 8. Describir qué trabajo práctico cierra una ficha.
 
 ## 10. Comprobación de comprensión

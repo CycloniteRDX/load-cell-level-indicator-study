@@ -59,7 +59,7 @@ La progresión estable actual es:
 
 | Lección | Referencia principal | Tema |
 | ---: | --- | --- |
-| [00](lessons/00-project-overview/README.md) | Historial hasta `v1.2` | Visión global y método |
+| [00](lessons/00-project-overview/README.md) | Historial hasta `v1.3` | Visión global y método |
 | [01](lessons/01-initial-platformio-project/README.md) | `e509f93` | Proyecto inicial con PlatformIO |
 | [02](lessons/02-minimal-functional/README.md) | `v0.1-minimal-functional` | Producto mínimo |
 | [03](lessons/03-modular-architecture/README.md) | `v0.2-structured-bogde` | Arquitectura modular |
@@ -80,6 +80,7 @@ La progresión estable actual es:
 | [18](lessons/18-functional-prototype/README.md) | `v1.0-functional-prototype` | Integración del prototipo |
 | [19](lessons/19-safe-startup-tare/README.md) | `v1.1-safe-startup-tare` | Arranque y tara seguros |
 | [20](lessons/20-non-blocking-application/README.md) | `v1.2-non-blocking-application` | Aplicación cooperativa |
+| [21](lessons/21-fault-recovery-watchdog/README.md) | `v1.3-fault-recovery-and-watchdog` | Recuperación de fallos, watchdog y persistencia robusta |
 
 ## Temas de referencia
 
@@ -130,6 +131,7 @@ Lección 17 desarrollada.
 Lección 18 desarrollada.
 Lección 19 desarrollada.
 Lección 20 desarrollada.
-Última referencia desarrollada: v1.2-non-blocking-application.
-Siguiente hito previsto en producción: v1.3-fault-recovery-and-watchdog.
+Lección 21 desarrollada.
+Última referencia desarrollada: v1.3-fault-recovery-and-watchdog.
+Siguiente hito previsto en producción: v1.4-measurement-robustness.
 ```
